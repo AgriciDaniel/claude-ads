@@ -9,15 +9,15 @@ core remain usable without the companion.
 
 Review the source or verify a separately obtained package before selecting the
 companion through the host's local plugin flow. Its runtime plugin ID is
-`ads-cockpit`, display title Claude Ads Cockpit, and marketplace install selector
-`ads-cockpit@ai-marketing-hub-claude-ads`. The main skill does not select it.
+`ads-cockpit`, display title Claude Ads Cockpit, installed from the marketplace with
+`/plugin install ads-cockpit --marketplace agricidaniel/claude-ads`. The main skill does not select it.
 Exact host API compatibility and live native acceptance remain pending.
 
 Configure `coreRoot` and `pythonExecutable` as explicit trusted absolute paths.
 Use this source checkout or a verified standalone skill root with the matching
 Cockpit-enabled core and public policy resources. A standalone skill stores the
-core under `scripts/claude_ads_core`; a source checkout stores it directly under
-`claude_ads_core`. A version string alone does not establish compatibility.
+core under `scripts/claude_ads_core`; a source checkout stores it under
+`plugins/paid-ads/claude_ads_core`. A version string alone does not establish compatibility.
 `runsRoot` is optional until opening client runs. The companion searches neither
 PATH for Python nor arbitrary directories for code, and it installs nothing.
 
@@ -122,11 +122,11 @@ opens automatically. Nonvisual replies contain safe status only.
 
 | Screen | What it shows |
 | --- | --- |
-| Overview | One plain-language verdict with a button to the next step, a coverage bar (how many applicable checks had enough data, and how they came out), a meter per platform when the run has several, a meter per topic (quality score, tracking, keywords and so on, worst first), the first checks to fix with the step that fixes each, what needs your input, and the scoring state. Desktop and VS Code add a coverage donut. |
+| Overview | One plain-language verdict with a button to the next step, a coverage bar (how many applicable checks had enough data, and how they came out), a meter per platform when the run has several, a meter per topic (quality score, tracking, keywords and so on, worst first), the first checks to fix with the step that fixes each, operator insights (top wasted spend and Platform vs Blended MER when present), what needs your input, and the scoring state. Desktop and VS Code add a coverage donut. |
 | Checks | Every check with its plain-language name. A large audit shows one line per check, grouped by platform and worst first; open one for its card: what was seen, the diagnosis, what to do next, the evidence count and how current its claims and sources are. |
 | Inputs | What the workers are waiting for and a checklist of registered input files, each with a Check button. Missing or tampered input cannot appear validated. |
 | Compare | A selected compatible baseline, the disclosed differences and a before and after table per control. |
-| Reports | Buttons to make Markdown, HTML or conditional PDF reports, the saved files, and the history of local action receipts. |
+| Reports | Buttons to make Markdown, HTML or conditional PDF reports, an Editor CSV draft button when exportable Google Ads candidates are present, the saved files, and the history of local action receipts. |
 
 Every screen uses the same words for the same states ("Waiting for your input",
 "Out of date", "Not scored"). Raw status values from the core never reach the
@@ -148,10 +148,13 @@ and other bands retain their host precedence. Narrow/fallback views and native
 painting still require an approved host acceptance session.
 
 A claim labeled current reflects dated ledger support, not live reverification.
-Missing, expired, demoted or contested dependencies remain visible. Every
-production scoring profile in the scoring manifest is disabled, so no platform
-health score should be invented. Completeness, coverage and evidence confidence answer
-different questions.
+Missing, expired, demoted or contested dependencies remain visible. In Paid Ads
+v3.0.0 (Cockpit 0.2.0), Tier-1 Google Ads and Meta Ads scoring profiles are
+enabled in `plugins/paid-ads/control-plane/manifests/scoring-profiles.json` when
+evidence coverage is at least 60%; the ten Tier-2/3 profiles remain disabled,
+and isolated demo copies keep all twelve profiles disabled so no platform
+health score is invented for disabled platforms. Completeness, coverage and
+evidence confidence answer different questions.
 
 ## Compare cautiously
 
@@ -165,7 +168,7 @@ changed or unchanged. A control absent from the new run is not retested; absence
 never proves resolution. A comparison is not causal evidence, an experiment
 readout, a comparable-conversion total or an uplift claim.
 
-## Run the three local actions
+## Run the local actions
 
 Only these operations are permitted:
 
@@ -174,6 +177,7 @@ Only these operations are permitted:
 | `validate-input` | Selected indexed input ID and current snapshot fingerprint | Checks that input against its declared structure/contract and records a receipt. |
 | `validate-run` | Selected run and current snapshot fingerprint | Checks indexed run integrity/contracts and records a receipt. |
 | `render-report` | Canonical report bundle and current snapshot fingerprint | Renders from that bundle and records output hashes plus a receipt. |
+| `export-editor` | Registered Google Ads waste/SKU candidates and current snapshot fingerprint | Writes a formula-safe draft Google Ads Editor CSV under `cockpit/exports/` marked `draft_for_human_review` plus a receipt. |
 
 Report formats are Markdown, HTML and conditional PDF. PDF requires the
 optional renderer and native libraries in the configured trusted environment.
@@ -217,7 +221,7 @@ advertising truth, account permissions or a passed audit.
 ## Try the isolated demo
 
 Run `/ads-cockpit demo` explicitly. Demo preparation is a setup command, separate
-from the three client-run actions. It creates fixture-only runs under a fresh
+from the four client-run actions. It creates fixture-only runs under a fresh
 isolated destination and uses a separate policy copy with disabled profiles.
 Client state clears on entry and exit. Demo actions are restricted to that
 fixture root and policy; leaving demo returns to the chooser.
@@ -232,8 +236,10 @@ steps show expired support, a partial worker, a comparison against the unknown
 result, and report creation with a receipt. Each step shows a short coaching line
 below a PRACTICE DATA banner. Next, Back and Reset navigate this
 walkthrough; generated demo reports and receipts remain in its isolated root. The
-companion does not delete the demo folder (`claude-ads-demo-*` under the system
-temp directory); remove it yourself when finished.
+companion automatically cleans up its isolated demo folder (`claude-ads-demo-*`
+under the system temp directory) when you hide the cockpit, leave the demo, or end
+the session; if a session ends abruptly, you can safely remove leftover folders
+with that prefix.
 The G14 keyword finding is explicitly precomputed synthetic content. The local
 check validates its declared input contract; it does not run a live keyword
 diagnosis or establish that an advertising account improved.

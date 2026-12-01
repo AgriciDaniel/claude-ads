@@ -8,7 +8,9 @@ from pathlib import Path
 
 def test_policy_covers_each_classification_and_required_safeguard(repo_root: Path):
     policy = json.loads(
-        (repo_root / "control-plane/manifests/data-lifecycle-policy.json").read_text(encoding="utf-8")
+        (repo_root / "plugins/paid-ads/control-plane/manifests/data-lifecycle-policy.json").read_text(
+            encoding="utf-8"
+        )
     )
     classes = {entry["id"]: entry for entry in policy["classifications"]}
     assert set(classes) == {"public", "internal", "confidential", "restricted"}
@@ -24,7 +26,9 @@ def test_policy_covers_each_classification_and_required_safeguard(repo_root: Pat
 
 def test_policy_schema_is_strict_and_versioned(repo_root: Path):
     schema = json.loads(
-        (repo_root / "control-plane/schemas/data-lifecycle-policy.schema.json").read_text(encoding="utf-8")
+        (repo_root / "plugins/paid-ads/control-plane/schemas/data-lifecycle-policy.schema.json").read_text(
+            encoding="utf-8"
+        )
     )
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
     assert schema["additionalProperties"] is False

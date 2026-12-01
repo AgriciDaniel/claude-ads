@@ -52,8 +52,12 @@ REQUIRED_SOURCE_IDS = {
 }
 
 
+def _refs_root(repo_root: Path) -> Path:
+    return repo_root / "plugins" / "paid-ads" / "skills" / "ads" / "references"
+
+
 def _reference_texts(repo_root: Path) -> dict[str, str]:
-    root = repo_root / "ads" / "references"
+    root = _refs_root(repo_root)
     return {
         name: (root / name).read_text(encoding="utf-8") for name in REFERENCE_NAMES
     }
@@ -86,6 +90,8 @@ def test_benchmarks_are_contextual_and_vendor_evidence_is_labeled(repo_root):
     assert "Benchmarks are comparison evidence, not pass/fail controls" in texts[
         "benchmarks.md"
     ]
+    assert "**Verified:** 2026-11-27" in texts["benchmarks.md"]
+    assert "foundation (365d)" in texts["benchmarks.md"]
     assert "vendor-supplied" in texts["benchmarks.md"]
     assert "vendor-supplied" in texts["meta-ai-stack.md"]
 
@@ -110,10 +116,27 @@ def test_consent_reference_does_not_invent_an_unpublished_threshold(repo_root):
     assert "does not publish another numeric click threshold" in conversion
 
 
-def test_automation_and_mcp_do_not_imply_write_authority(repo_root):
+def test_automation_and_mcp_classify_google_ads_mcp_write_capable_with_lock(repo_root):
     texts = _reference_texts(repo_root)
-    assert "disabled by default" in texts["mcp-integration.md"]
-    assert "A server's write capability does not upgrade" in texts[
-        "mcp-integration.md"
-    ]
+    mcp = texts["mcp-integration.md"]
+    assert "disabled by default" in mcp
+    assert "A server's write capability does not upgrade" in mcp
+    assert "Write-capable." in mcp
+    for tool_name in (
+        "create_asset",
+        "upload_video_asset",
+        "manage_labels",
+        "manage_label_associations",
+        "Propose & Confirm",
+        "tools_config.yaml",
+    ):
+        assert tool_name in mcp
     assert "not an account-health score" in texts["automation-tier-classifier.md"]
+
+
+def test_prompt_patterns_uses_canonical_worker_contract_and_relative_paths(repo_root):
+    text = (_refs_root(repo_root) / "prompt-patterns.md").read_text(encoding="utf-8")
+    assert '"output_contract": "audit-worker-result v1.0.0"' in text
+    assert '"output_contract": "Finding[] v1.0.0"' not in text
+    assert "../ads/references/" in text
+    assert "20261127-demo" in text

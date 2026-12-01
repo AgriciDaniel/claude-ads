@@ -279,3 +279,62 @@ test('while a request is in flight, actions are drawn as dim labels, not control
   for (const key of ['render-markdown', 'render-html', 'render-pdf', 'validate-run']) expect(tree.some(n => n?.props?.key === key)).toBe(false);
   expect(text(view('Reports', snapshot(), { busy: true })).text).toMatch(/Markdown/);
 });
+test('overview renders operator insights cleanly and reports exposes Editor CSV draft action', () => {
+  const s = {
+    ...snapshot(),
+    permitted_actions: ['validate-input', 'validate-run', 'render-report', 'export-editor'],
+    operator_insights: {
+      top_wasted_spend: {
+        currency: 'USD',
+        total_wasted_spend: 325.5,
+        search_term_bleed_count: 1,
+        zombie_sku_count: 1,
+        bleeder_sku_count: 1,
+        fatigued_creative_count: 0,
+        items: [
+          { kind: 'search_term', platform: 'google', label: 'free shoes', spend: 185.5, currency: 'USD', detail: 'Zero conversions' },
+          { kind: 'bleeder_sku', platform: 'google', label: 'SKU-1', spend: 140, currency: 'USD', detail: 'Zero conversions' },
+        ],
+      },
+      mer_summary: {
+        currency: 'USD',
+        spend: 1000,
+        platform_revenue: 6000,
+        business_revenue: 4000,
+        blended_mer: 4,
+        platform_roas: 6,
+        attribution_overclaim_pct: 50,
+        overclaim_flag: true,
+      },
+    },
+    receipts: [{
+      path: 'cockpit/receipts/action-export.json',
+      sha256: 'e'.repeat(64),
+      size: 210,
+      receipt: {
+        ...receipt('demo-run', 'export-editor'),
+        action_id: 'action-export',
+        review_status: 'draft_for_human_review',
+        outputs: [{ path: 'cockpit/exports/action-export/editor-draft-1.csv', sha256: 'f'.repeat(64), size: 120 }],
+        diagnostics: ['Draft Google Ads Editor CSV exported for human review'],
+      },
+    }],
+  };
+  for (const [width, rows] of [[54, 18], [72, 24], [100, 34]] as Array<[number, number]>) {
+    const r = renderText(drawPane(fakeUi(), view('Run', s), noControls, width, true, rows), width + 4);
+    expect(r.lines.length).toBeLessThanOrEqual(rows);
+    expect(r.tooWide).toEqual([]);
+  }
+  const overview = text(view('Run', s), 100).text;
+  expect(overview).toContain('Operator insights');
+  expect(overview).toContain('Blended MER');
+  expect(overview).toContain('free shoes');
+  expect(overview).not.toMatch(/draft_for_human_review|export-editor|bleeder_sku/);
+  const rep = text(view('Reports', s), 100).text;
+  expect(rep).toContain('Editor CSV (e)');
+  expect(rep).toContain('Draft for human review');
+  const calls = [];
+  const tree = walk(drawPane(fakeUi(), view('Reports', s), { ...noControls, action: (...args) => calls.push(args) }, 100));
+  tree.find(n => n?.props?.key === 'export-editor').props.onPress();
+  expect(calls[0][0]).toBe('export-editor');
+});

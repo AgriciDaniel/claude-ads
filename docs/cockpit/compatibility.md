@@ -1,19 +1,21 @@
 # Cockpit compatibility and verification
 
-Claude Ads Cockpit 0.1.0 is an optional companion with runtime plugin ID
-`ads-cockpit` and marketplace selector `ads-cockpit@ai-marketing-hub-claude-ads`. The Claude Ads skill and
-Python core remain the prerequisite. A skill install does not install or enable
+Claude Ads Cockpit 0.2.0 is an optional companion with runtime plugin ID
+`ads-cockpit`, installed from `--marketplace agricidaniel/claude-ads`.
+The Paid Ads (`paid-ads`, formerly `claude-ads`, Issue #98) skill and Python
+core remain the prerequisite. A skill install does not install or enable
 this companion, and the companion archive does not carry Python, the core,
 automatic installers, or client runs.
 
 ## Binding
 
 Configure an explicit trusted Python executable and a trusted core root. The
-root can be this source checkout or a verified standalone skill layout whose
-`scripts/claude_ads_core` contains the matching Cockpit implementation and whose
-public policy resources are present. An older core with the same product label
-may still lack the Cockpit interface. Run Doctor before reading client runs.
-There is no PATH search or automatic dependency installation.
+root can be this source checkout (`plugins/paid-ads/claude_ads_core`) or a
+verified standalone skill layout whose `scripts/claude_ads_core` contains the
+matching Cockpit implementation and whose public policy resources are present.
+An older core with the same product label may still lack the Cockpit interface.
+Run Doctor before reading client runs. There is no PATH search or automatic
+dependency installation.
 
 The compatibility boundary is the versioned JSON CLI interface
 `cockpit doctor`, `snapshot`, `compare`, `action`, and `demo`, with interface
@@ -37,14 +39,17 @@ resources or optional report prerequisites exist.
 No entry above confers account access. The companion neither calls advertising
 APIs nor invokes models, submits prompts, retrieves sources, or installs tools.
 It displays dated ledger support. It does not perform new live verification.
-All twelve current platform scoring profiles remain disabled, so a successful
-view must not invent account-health scores.
+In Paid Ads v3.0.0, Tier-1 Google Ads (10 controls) and Meta Ads (7 controls)
+scoring profiles are enabled in `plugins/paid-ads/control-plane/manifests/scoring-profiles.json`
+when evidence coverage is at least 60%. The ten Tier-2/3 platform profiles
+remain disabled, and isolated demo copies keep all twelve profiles disabled so
+a view never invents scores for disabled profiles.
 
 The display title remains Claude Ads Cockpit. The runtime ID is `ads-cockpit`
-because the installed CLI's strict validator rejects new third-party plugin
-names beginning with `claude-`. The existing main plugin retains its identity.
-The public package contains original narrow declarations, not private vault
-captures or host-generated types. In a source checkout, see the
+and the main plugin was renamed to `paid-ads` (Issue #98) because the installed
+CLI's strict validator rejects third-party plugin names beginning with
+`claude-`. The public package contains original narrow declarations, not
+private vault captures or host-generated types. In a source checkout, see the
 [verification report](verification.md) for exact commands, findings and remaining
 gates. That candidate-specific report is repository-only material.
 
@@ -55,7 +60,9 @@ depends on the optional renderer in the matching trusted Python environment and
 native libraries. Neither the companion package nor Doctor installs them. Only a
 successful action receipt and its existing output files establish that a report
 was generated. A kit node, report button, or saved filename does not establish a
-successful PDF render.
+successful PDF render. When exportable Google Ads waste or SKU candidates are
+present, `export-editor` writes a local formula-safe draft CSV marked
+`draft_for_human_review` without mutating any account.
 
 A compatible run needs both canonical `manifest.json` and the strict
 `cockpit-index` v1 `cockpit.json`. Legacy runs with no index are incompatible;
@@ -67,7 +74,7 @@ means not retested, never automatically resolved.
 ## Release boundary
 
 Local checks, a synthetic demo, ordinary CI and API documentation are distinct
-from fresh native acceptance and the full release gate. This workbench is not
-market-ready or release-ready until the applicable product, privacy, security,
-external model evaluation, independent review and exact-subject remote CI gates
-pass. See [release requirements](../../control-plane/RELEASE_REQUIREMENTS.md).
+from fresh native acceptance and the full release gate. Release readiness
+requires passing `python tools/release.py audit`, `python tools/eval_release_smoke.py --dry-run`,
+`python tools/audit_dependencies.py`, strict plugin validation, and required CI
+checks. See [release requirements](../../plugins/paid-ads/control-plane/RELEASE_REQUIREMENTS.md).

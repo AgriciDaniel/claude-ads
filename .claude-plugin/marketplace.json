@@ -4,15 +4,15 @@
     "name": "AgriciDaniel"
   },
   "metadata": {
-    "description": "Claude-first, portable paid-media operations across 12 advertising platforms.",
-    "version": "2.1.0"
+    "description": "Portable paid-media operations across 12 advertising platforms with deterministic diagnostics, Tier-1 scoring, and capability-gated account changes.",
+    "version": "3.0.0"
   },
   "plugins": [
     {
-      "name": "claude-ads",
-      "source": "./",
-      "description": "Claude-first, portable paid-media operations across 12 advertising platforms with source-grounded audits, deterministic findings and evidence coverage, lifecycle workflows, versioned JSON reports, and capability-gated account changes.",
-      "version": "2.1.0",
+      "name": "paid-ads",
+      "source": "./plugins/paid-ads",
+      "description": "Portable paid-media operations across 12 advertising platforms: forgiving UI-CSV and API ingestion, deterministic waste and MER diagnostics, Tier-1 Google and Meta health scoring, versioned JSON reports, and capability-gated account changes.",
+      "version": "3.0.0",
       "author": {
         "name": "AgriciDaniel"
       },
@@ -41,14 +41,14 @@
         "retail-media",
         "ppc",
         "optimization",
-        "creative-generation",
         "multi-host"
       ],
       "keywords": [
         "agent-skills",
         "advertising-audit",
         "paid-advertising",
-        "amazon-ads",
+        "google-ads",
+        "meta-ads",
         "attribution",
         "server-side-tracking",
         "retail-media",
@@ -61,8 +61,8 @@
     {
       "name": "ads-cockpit",
       "source": "./mods/claude-ads-cockpit",
-      "description": "Optional local Claude Ads workbench for runs, evidence, inputs, comparison and report receipts. Enabled separately.",
-      "version": "0.1.0",
+      "description": "Optional local Paid Ads workbench for runs, evidence, inputs, comparison, and report receipts. Enabled separately.",
+      "version": "0.2.0",
       "author": {
         "name": "AI Marketing Hub"
       },
@@ -74,6 +74,27 @@
         "local-workbench",
         "evidence",
         "mods"
+      ]
+    },
+    {
+      "name": "claude-ads",
+      "source": {
+        "source": "github",
+        "repo": "AgriciDaniel/claude-ads",
+        "ref": "v2.1.1"
+      },
+      "description": "Frozen legacy Claude Ads v2 line, kept only so existing v2 installs keep working until 2027-03-01. No new features. Switch to paid-ads: install paid-ads@ai-marketing-hub-claude-ads, then uninstall claude-ads.",
+      "version": "2.1.1",
+      "author": {
+        "name": "AgriciDaniel"
+      },
+      "homepage": "https://github.com/AgriciDaniel/claude-ads/tree/v2",
+      "repository": "https://github.com/AgriciDaniel/claude-ads",
+      "license": "MIT",
+      "category": "marketing",
+      "tags": [
+        "legacy",
+        "advertising"
       ]
     }
   ]

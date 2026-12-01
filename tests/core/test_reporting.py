@@ -16,6 +16,7 @@ from claude_ads_core.contracts import validate_contract
 from claude_ads_core.reporting import (
     PDFDependencyError,
     ReportRenderError,
+    _deny_url_fetcher,
     _render_html_layout,
     _render_markdown_layout,
     _render_pdf_layout,
@@ -41,9 +42,14 @@ def load_bundle() -> dict:
 
 def test_product_manifest_advertises_only_executable_report_formats():
     manifest = json.loads(
-        (REPO_ROOT / "control-plane" / "manifests" / "product-manifest.json").read_text(
-            encoding="utf-8"
-        )
+        (
+            REPO_ROOT
+            / "plugins"
+            / "paid-ads"
+            / "control-plane"
+            / "manifests"
+            / "product-manifest.json"
+        ).read_text(encoding="utf-8")
     )
     assert manifest["human_renderers"] == ["markdown", "html", "pdf"]
     for output_format in manifest["human_renderers"]:
@@ -192,6 +198,44 @@ def test_real_pdf_render_smoke_when_runtime_dependencies_are_installed():
     rendered = _render_pdf_layout(bundle)
     assert rendered.startswith(b"%PDF-")
     assert len(rendered) > 1_000
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.com/style.css",
+        "https://example.com/pixel.png",
+        "file:///etc/passwd",
+    ],
+)
+def test_weasyprint_url_fetcher_denies_all_external_and_file_urls(url: str):
+    with pytest.raises(ReportRenderError, match="URL fetching is disabled"):
+        _deny_url_fetcher(url)
+
+
+def test_pdf_renderer_passes_fail_closed_url_fetcher_to_weasyprint(monkeypatch):
+    seen: dict[str, object] = {}
+
+    class FakeHTML:
+        def __init__(self, *, string: str, base_url, url_fetcher):
+            seen["string"] = string
+            seen["base_url"] = base_url
+            seen["url_fetcher"] = url_fetcher
+
+        def write_pdf(self) -> bytes:
+            return b"%PDF-1.7\n"
+
+    class FakeWeasyPrint:
+        HTML = FakeHTML
+
+    monkeypatch.setattr(
+        "claude_ads_core.reporting.importlib.import_module",
+        lambda name: FakeWeasyPrint if name == "weasyprint" else None,
+    )
+    rendered = _render_pdf_layout(load_bundle())
+    assert rendered == b"%PDF-1.7\n"
+    assert seen["base_url"] is None
+    assert seen["url_fetcher"] is _deny_url_fetcher
 
 
 def test_cli_render_writes_policy_validated_report_under_safe_root(

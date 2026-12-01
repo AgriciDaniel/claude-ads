@@ -1,0 +1,2 @@
+granularMetrics.date,metadata.adAccountId,metadata.id,metadata.name,metadata.status,granularMetrics.localSpend.amount,granularMetrics.localSpend.currency,granularMetrics.impressions,granularMetrics.taps,granularMetrics.tapInstalls
+2026-06-15,demo-apple-account,demo-apple-campaign,Sanitized App Campaign,ENABLED,36.50,USD,12400,410,6

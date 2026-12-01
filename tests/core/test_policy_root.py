@@ -45,6 +45,20 @@ def test_standalone_layout_resolves_without_current_working_directory(
     assert resolve_policy_root(module_path=module) == root.resolve()
 
 
+def test_plugin_repo_root_and_plugin_module_layout_resolve(tmp_path: Path, monkeypatch):
+    repo = tmp_path / "repo"
+    plugin = repo / "plugins" / "paid-ads"
+    (plugin / "control-plane" / "manifests").mkdir(parents=True)
+    module = plugin / "claude_ads_core" / "policy_root.py"
+    module.parent.mkdir(parents=True)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    assert resolve_policy_root(repo) == plugin.resolve()
+    assert resolve_policy_root(plugin) == plugin.resolve()
+    assert resolve_policy_root(module_path=module) == plugin.resolve()
+
+
 def test_resolver_does_not_fall_back_to_ambient_working_directory(
     tmp_path: Path, monkeypatch
 ):

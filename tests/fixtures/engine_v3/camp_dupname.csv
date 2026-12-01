@@ -1,0 +1,3 @@
+Campaign,Campaign state,Bid strategy type,Target CPA,Clicks,Impr.,Cost,Conversions,Search lost IS (budget),Search lost IS (rank)
+Brand,Enabled,Target CPA,50.00,500,10000,3000.00,100.00,40.00%,14.70%
+Brand,Paused,Target CPA,50.00,5,100,30.00,1.00,0%,0%

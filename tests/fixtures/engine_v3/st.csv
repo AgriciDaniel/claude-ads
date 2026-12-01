@@ -1,0 +1,11 @@
+Search terms report
+"November 1, 2026 - November 30, 2026"
+Search term,Match type,Campaign,Ad group,Cost,Impr.,Clicks,Conversions,Conv. value
+zapatos baratos,Broad match,Brand,AG1,$10.00,100,5,0,0
+zapatos baratos,Broad match,Brand,AG1,$10.00,100,5,0,0
+total,Exact match,Brand,AG1,$5.00,10,1,0,0
+café crème,Phrase match,Brand,AG1,--,--,--,--,--
+running shoes,Exact match,Brand,AG1,$0.00,0,0,0,0
+cheap shoes,Broad match,Brand,AG1,"$1,000",500,50,"1,234",0
+refund,Broad match,Brand,AG1,-5.00,10,1,0,0
+Total: Search terms,,,,"$1,025.00",710,61,0,0

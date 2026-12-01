@@ -1,8 +1,38 @@
 # Claude Ads Cockpit local verification
 
-Evaluation date: October 8, 2026. This is an uncommitted development candidate
-on `codex/ads-cockpit-v1`. Local implementation and verification are distinct
-from native host qualification, publication and product release acceptance.
+## Version 0.2.0 / Paid Ads v3.0.0 status (November 27, 2026)
+
+Claude Ads Cockpit **0.2.0** (`ads-cockpit`) ships alongside **Paid Ads v3.0.0**
+(`plugins/paid-ads/`). Key changes since the 0.1.0 baseline recorded below:
+
+- **Single-source plugin root and `tools/` scripts:** Core modules live at
+  `plugins/paid-ads/claude_ads_core/` and packaging/release checks run via
+  `python tools/package_cockpit.py`, `python tools/release.py audit`, and
+  `python tools/eval_release_smoke.py --dry-run`.
+- **Tier-1 scoring enabled:** Production `scoring-profiles.json` enables
+  `google-health-v1` (10 controls) and `meta-health-v1` (7 controls) with a 60%
+  evidence-coverage gate; the ten Tier-2/3 platform profiles remain disabled,
+  and isolated demo copies continue to disable all twelve profiles.
+- **Operator insights and reviewed Editor CSV export:** Cockpit snapshots
+  project optional `operator_insights` (Top Wasted Spend for search terms,
+  zombie/bleeder SKUs, and fatigued creatives; Platform vs Blended MER with
+  overclaim flag) when present in registered inputs, and `export-editor` writes
+  a formula-safe draft CSV under `cockpit/exports/` with receipt status
+  `draft_for_human_review`.
+- **Launcher and fixture updates:** `launcher.mjs` supports source, plugin
+  (`plugins/paid-ads/claude_ads_core`), and standalone layouts plus OS ancestor
+  symlink canonicalization; `tests/fixtures/cockpit/synthetic-run/report.json`
+  validates directly against the live v3 Google Tier-1 policy root.
+
+---
+
+## Historical baseline: version 0.1.0 (October 2026)
+
+Evaluation date: October 8, 2026. The sections below preserve the original
+0.1.0 local verification record on `codex/ads-cockpit-v1` (pre-v3.0.0 plugin
+rename, pre-`tools/` script relocation, and prior to Tier-1 scoring activation).
+Local implementation and verification remain distinct from native host
+qualification, publication and product release acceptance.
 
 ## Subject and scope
 
@@ -52,8 +82,8 @@ locally and installed from the runtime, development and schema-test locks with
 | Host test kit | `claude plugin test mods/claude-ads-cockpit` | 169 passed, 0 failed, across three files (after the fourth pass below) |
 | Isolated launcher integration | `python -m pytest mods/claude-ads-cockpit/tests/test_launcher_integration.py -q` | 8 passed |
 | Companion packaging regression | `python -m pytest tests/release/test_cockpit_packaging.py tests/release/test_optional_marketplace.py -q` | 42 passed (32 packaging, 10 marketplace), also included in the full suites |
-| Repository and sensitive-content audit | `python scripts/release.py audit --include-untracked` | Passed, including task-created files and JavaScript/TypeScript text |
-| Dependency audit | Hash-pinned audit environment running `python scripts/audit_dependencies.py` | Passed; 0 unhandled advisories, 3 existing machine-checked `not_affected` advisory exceptions for 1 package |
+| Repository and sensitive-content audit | `python tools/release.py audit --include-untracked` | Passed, including task-created files and JavaScript/TypeScript text |
+| Dependency audit | Hash-pinned audit environment running `python tools/audit_dependencies.py` | Passed; 0 unhandled advisories, 3 existing machine-checked `not_affected` advisory exceptions for 1 package |
 | Environment integrity | `python -m pip check` | No broken requirements |
 | Syntax | `bash -n install.sh uninstall.sh`; `python -m compileall -q claude_ads_core evals scripts tests mods/claude-ads-cockpit/tests` | Passed |
 | Whitespace and final diff | `git diff --check` plus explicit review of new files | Passed |

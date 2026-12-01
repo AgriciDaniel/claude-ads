@@ -194,3 +194,46 @@ def test_duplicate_additive_row_grain_fails_instead_of_inflating_metrics(tmp_pat
 def test_unsupported_platform_is_not_silently_accepted():
     with pytest.raises(CSVExportError, match="unsupported platform"):
         GenericCSVExportAdapter("other")
+
+
+def test_public_read_snapshot_text_and_parse_rows_helpers():
+    adapter = GenericCSVExportAdapter("google")
+    text = (FIXTURE_ROOT / "google.csv").read_text(encoding="utf-8")
+    parsed_rows = adapter.parse_rows(text)
+    assert len(parsed_rows) == 1
+    snapshot = adapter.read_snapshot_text(text)
+    validate_contract("account-snapshot", snapshot)
+    assert snapshot["spend"] == 42.5
+
+
+def test_generic_csv_accumulates_campaign_conversions_and_sorts_scalars_deterministically(tmp_path: Path):
+    rows_a = [
+        {**row(date="2026-06-01", creative_id="c1", conversions="3"), "target_cpa": "25.00"},
+        {**row(date="2026-06-02", creative_id="c2", conversions="7"), "target_cpa": "35.00"},
+    ]
+    rows_b = list(reversed(rows_a))
+    fieldnames = list(REQUIRED_COLUMNS) + ["target_cpa"]
+    p1 = tmp_path / "a.csv"
+    p2 = tmp_path / "b.csv"
+    for p, rset in ((p1, rows_a), (p2, rows_b)):
+        with p.open("w", encoding="utf-8", newline="") as handle:
+            w = csv.DictWriter(handle, fieldnames=fieldnames)
+            w.writeheader()
+            w.writerows(rset)
+    snap1 = GenericCSVExportAdapter("google").read_snapshot(p1)
+    snap2 = GenericCSVExportAdapter("google").read_snapshot(p2)
+    assert snap1 == snap2
+    assert snap1["campaigns"][0]["conversions"] == 10.0
+    assert snap1["campaigns"][0]["target_cpa"] == 35.0
+
+
+def test_read_bounded_bytes_rejects_directories_and_oversized_files(tmp_path: Path):
+    from claude_ads_core.adapters.base import AdapterError, read_bounded_bytes
+
+    with pytest.raises(AdapterError, match="regular file"):
+        read_bounded_bytes(tmp_path)
+
+    big = tmp_path / "big.csv"
+    big.write_bytes(b"a" * 64)
+    with pytest.raises(AdapterError, match="byte limit"):
+        read_bounded_bytes(big, max_bytes=32)

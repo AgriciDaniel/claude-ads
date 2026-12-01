@@ -1,88 +1,118 @@
-# Contributing to Claude Ads
+# Contributing to Paid Ads (Claude Ads)
 
-Claude Ads accepts focused, source-grounded changes that preserve privacy,
-capability honesty, deterministic verification, and read-only defaults.
+Paid Ads (Claude Ads) accepts focused, source-grounded changes that preserve
+privacy, capability honesty, deterministic verification, and read-only defaults.
 
 ## Before changing code or guidance
 
-1. Read `AGENTS.md`, the control-plane boundaries, and the relevant skill,
-   implementation, fixtures, and tests.
-2. Search the ecosystem disposition ledger and current issues to avoid repeating
-   reviewed work.
+1. Read `AGENTS.md`, `CLAUDE.md`, `plugins/paid-ads/control-plane/README.md`,
+   and the relevant skill, implementation, fixtures, and tests.
+2. Check current issues and recent commits so you do not duplicate reviewed work.
 3. For platform, policy, API, regulation, benchmark, or specification changes,
-   collect current official or primary evidence and update source/claim coverage.
-4. For an external repository idea, record its license and provenance. Public does
-   not mean reusable.
+   collect current official or primary evidence and update
+   `plugins/paid-ads/control-plane/manifests/source-ledger.json` and
+   `claim-ledger.json`.
+4. For an external repository idea, record its license and provenance. Public
+   does not mean reusable.
 
-Never commit credentials, client/account exports, customer data, private prompts,
-raw private research, local absolute paths, or agent transcripts.
+Never commit credentials, client/account exports, customer data, private
+prompts, raw private research, local absolute paths, or agent transcripts.
+
+## Repository layout
+
+- `plugins/paid-ads/`: single-source shipping plugin root (`skills/`, `agents/`,
+  `scripts/`, `claude_ads_core/`, `control-plane/`, `requirements.lock`,
+  `.claude-plugin/plugin.json`).
+- `mods/claude-ads-cockpit/`: optional local Cockpit companion plugin.
+- `tools/`: repository-only release, dependency audit, packaging, and smoke-eval
+  scripts (`release.py`, `audit_dependencies.py`, `eval_release_smoke.py`,
+  `package_cockpit.py`).
+- `.claude/agents/`: repository-only maintainer agents (not shipped to users).
+- `tests/` and `evals/`: deterministic, security, installer, and smoke tests.
 
 ## Development setup
 
 ```bash
 git clone https://github.com/AgriciDaniel/claude-ads.git
 cd claude-ads
-python -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/python -m pip install --no-deps -e .
-.venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements.lock
+.venv/bin/python -m pip install --require-hashes --only-binary=:all: -r plugins/paid-ads/requirements.lock
 .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-.venv/bin/python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-schema-tests.lock
 .venv/bin/python -m pip check
 .venv/bin/python -m pytest -q
 ```
 
-Install the current checkout into a host only when needed:
+Install the current checkout into a standalone host only when needed:
 
 ```bash
 bash install.sh --source=local
 ```
 
+Or provision only the hash-locked managed `.venv` for a native plugin install:
+
+```bash
+bash install.sh --deps-only
+```
+
 Do not use curl-to-shell installation or silent global Python mutation.
 
-## Pull requests
+## Pull requests and verification
 
 - Create a focused branch and keep unrelated changes out.
 - State the problem, evidence, public contract changes, risks, and verification.
 - Add regression tests derived from the failure or intended capability.
 - Preserve JSON schema compatibility or declare a major contract change.
-- Update the capability manifest only when implementation, fixtures, tests, and
-  evidence justify the new status.
-- Run the repository audit and full test suite.
+- Update `plugins/paid-ads/control-plane/manifests/capability-manifest.json`
+  only when implementation, fixtures, tests, and evidence justify the status.
+- Never use em dashes or en dashes anywhere in prose, Markdown, code, comments,
+  or commit/PR text. Use commas, colons, parentheses, or plain hyphens.
+
+Run the required local checks before opening a PR:
 
 ```bash
-python scripts/release.py audit
+python tools/release.py audit
+python tools/eval_release_smoke.py --dry-run
+claude plugin validate --strict --profile directory plugins/paid-ads
+pip-audit -r plugins/paid-ads/requirements.lock --no-deps --disable-pip
+bash -n install.sh uninstall.sh
 python -m pytest -q
 ```
 
 Required remote CI must pass; local success does not substitute for skipped or
-billing-blocked checks.
+blocked checks.
 
-## Skills and agents
+## Engineering and prompt discipline
 
-- Skill directories use lowercase kebab-case and `ads-` names.
-- `SKILL.md` frontmatter contains only `name` and a comprehensive `description`.
-- Put what the skill does and when it triggers in the description.
-- Keep `SKILL.md` under approximately 500 lines/5,000 tokens.
-- Move detailed facts, controls, examples, and schemas behind progressive
-  disclosure.
-- Use ordered checks, explicit precedence, operational reasons, untrusted-input
-  boundaries, output contracts, and recovery behavior.
-- Workers return schema-valid results; one conductor owns final artifacts.
-- Agents receive least-privilege tools and no implicit mutation authority.
-
-The plugin keeps the name `claude-ads`. Current `claude plugin validate .` reports
-that names starting with `claude-` are reserved, and that one error is expected:
-Claude Code 2.1.296 still installs and runs the plugin. Treat any other validation
-error as a defect, and re-check this decision if a directory submission is planned.
-
-Add positive, near-miss, ambiguous, and collision cases for new routing surfaces.
-High-risk behavior also belongs in `evals/v2-behavior-evals.json`.
+- **Single-owner routing:** every `/ads <subcommand>` and contested natural
+  language trigger maps to one owning skill under `plugins/paid-ads/skills/`.
+- **Deterministic tools before prose:** run `claude-ads-core ingest-export`,
+  `diagnose`, `math`, `score`, `validate`, and `render` (or
+  `scripts/diagnose_portable.py` on Tier 2) before writing analytical narrative.
+- **Lean progressive disclosure:** keep `SKILL.md` frontmatter to `name` and
+  `description` only, stay within the ambient token budget, and place detailed
+  controls, schemas, and dated API facts in `references/`.
+- **Bounded generic workers:** keep shipped agents in `plugins/paid-ads/agents/`
+  (`audit-platform.md`, `audit-cross-platform.md`) least-privilege, without
+  model pins, returning schema-valid JSON while the conductor owns final
+  artifacts.
+- **No speculative abstractions:** solve the concrete failure or requirement
+  cleanly without adding unused wrappers, flags, or dead scaffolding.
+- **Strict plugin directory compliance:** the shipped plugin is named `paid-ads`
+  under `plugins/paid-ads/` and must pass
+  `claude plugin validate --strict --profile directory plugins/paid-ads` with
+  zero errors.
+- **Temporary legacy marketplace entry:** `.claude-plugin/marketplace.json` keeps
+  one `claude-ads` entry pointing at the immutable `v2.1.1` tag until 2027-03-01.
+  `tools/release.py` allowlists only that exact name and source, only in the
+  marketplace file, and fails the audit from 2027-03-01 until the entry and its
+  allowlist are removed. No other reserved name is accepted anywhere.
 
 ## Platform controls and sources
 
 - Preserve stable control IDs once released.
-- Model applicability, availability, geography, account maturity, required inputs,
-  severity, source IDs, stability, and scoring behavior.
+- Model applicability, availability, geography, account maturity, required
+  inputs, severity, source IDs, stability, and scoring behavior.
 - Keep optional, beta, premium, unavailable, and ineligible features unscored.
 - Do not duplicate penalties for one root problem.
 - Do not add a precise threshold without source, scope, methodology, and expiry.
@@ -94,16 +124,21 @@ Every adapter implements capability discovery, read snapshot, draft, apply,
 verify, and rollback interfaces. New adapters begin read-only.
 
 A write capability requires sandbox fixtures, idempotency, exact object scope,
-approval, ceilings, verification, audit, rollback, and adversarial tests. Permanent
-deletion is unsupported in v2.
+approval, ceilings, verification, audit, rollback, and adversarial tests.
+Permanent deletion is unsupported.
 
 ## Contributors and acknowledgments
 
-Claude Ads benefits from community bug reports, feature requests, and proposed
-fixes. Thank you to the following contributors. Some proposals were independently
-implemented or superseded; these credits recognize the contribution without
-implying that every submitted patch was merged. Authors of pull requests whose
-proposals informed a shipped fix are also credited as co-authors in the Git history.
+Paid Ads (Claude Ads) benefits from community bug reports, feature requests, and
+proposed fixes. Thank you to the following contributors. Some proposals were
+independently implemented or superseded; these credits recognize the
+contribution without implying that every submitted patch was merged.
+
+### v3.0.0
+
+| Contributor | Contribution | Discussion |
+| --- | --- | --- |
+| [@GrzegorzAgree](https://github.com/GrzegorzAgree) | Python 3.13/3.12/3.11 and `uv` interpreter discovery for systems with newer default `python3` | Mirror PR #16 |
 
 ### v2.1.0
 
@@ -154,15 +189,20 @@ channel and include the affected version, reproduction, and impact.
 
 ## Release work
 
-Release candidates must pass source freshness, deterministic/model evaluations,
-security/privacy/license scans, installation matrices, reproducible packaging,
-SBOM/checksum generation, and fresh-context verification.
+Release candidates must pass source freshness, deterministic and smoke
+evaluations, security/privacy/license scans, installation matrices,
+reproducible packaging, SBOM/checksum generation, and fresh-context
+verification.
 
-Claude Ads has an existing MIT public distribution at `AgriciDaniel/claude-ads`
-and a private development/community repository at `AI-Marketing-Hub/claude-ads`.
-Public distribution does not make private development inputs, review evidence,
-or future release candidates public. Each new release, publication, or
-visibility change still requires the owner's explicit approval and the
-public-release gates in
-[`control-plane/PUBLISHING_POLICY.md`](control-plane/PUBLISHING_POLICY.md).
+Paid Ads (Claude Ads) has an MIT public distribution at
+`AgriciDaniel/claude-ads`. The former private development/community repository
+`AI-Marketing-Hub/claude-ads` is archived and read-only. Public distribution does not make private
+development inputs, review evidence, or future release candidates public. Each
+new release, publication, or visibility change requires the owner's explicit
+approval and the public-release gates in
+[`plugins/paid-ads/control-plane/PUBLISHING_POLICY.md`](plugins/paid-ads/control-plane/PUBLISHING_POLICY.md).
 Contributors do not publish releases or change repository visibility.
+
+Maintainers follow the step-by-step release runbook in
+[`docs/RELEASING.md`](https://github.com/AgriciDaniel/claude-ads/blob/main/docs/RELEASING.md),
+which marks every step that changes GitHub or the website.

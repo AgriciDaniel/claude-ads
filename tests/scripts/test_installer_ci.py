@@ -163,7 +163,7 @@ def test_main_preserves_pytest_exit_code(monkeypatch, tmp_path) -> None:
     )
 
     assert result == int(pytest.ExitCode.TESTS_FAILED)
-    assert observed["arguments"][:2] == list(runner.NATIVE_TEST_PATHS)
+    assert observed["arguments"][: len(runner.NATIVE_TEST_PATHS)] == list(runner.NATIVE_TEST_PATHS)
     assert len(observed["plugins"]) == 1
 
 

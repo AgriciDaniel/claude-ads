@@ -14,7 +14,8 @@ export const LEXICON = Object.freeze({
   outcome: { succeeded: w('Succeeded', 'ok'), failed: w('Failed', 'bad'), blocked: w('Blocked', 'warn') },
   change: { new_failure: w('New failure', 'bad'), new_finding: w('New finding', 'info'), newly_unknown: w('Now unknown', 'warn'), not_retested: w('Not retested', 'muted'), status_changed: w('Changed', 'info'), unchanged: w('Unchanged', 'muted') },
   scoring: { normal: w('Scored', 'ok'), provisional: w('Early estimate', 'warn'), insufficient_evidence: w('Not enough evidence to score', 'muted') },
-  operation: { 'validate-input': w('Input check', 'muted'), 'validate-run': w('Run check', 'muted'), 'render-report': w('Report', 'muted') },
+  operation: { 'validate-input': w('Input check', 'muted'), 'validate-run': w('Run check', 'muted'), 'render-report': w('Report', 'muted'), 'export-editor': w('Editor CSV draft', 'muted') },
+  wasteKind: { search_term: w('Search term', 'warn'), bleeder_sku: w('Bleeder SKU', 'bad'), zombie_sku: w('Zombie SKU', 'muted'), disapproved_sku: w('Disapproved SKU', 'bad'), fatigued_creative: w('Fatigued creative', 'warn') },
   privacy: { public: w('Public', 'muted'), internal: w('Internal', 'muted'), confidential: w('Confidential', 'warn'), restricted: w('Restricted', 'warn') },
 });
 // Fixed messages that may reach the screen from outside the controller. Each is a constant with no

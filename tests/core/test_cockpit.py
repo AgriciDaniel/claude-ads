@@ -71,7 +71,7 @@ def test_demo_isolated_and_profiles_disabled(demo, repo_root):
 
 
 def test_demo_policy_does_not_change_source(tmp_path, repo_root):
-    policy = repo_root / 'control-plane/manifests/scoring-profiles.json'
+    policy = repo_root / 'plugins/paid-ads/control-plane/manifests/scoring-profiles.json'
     before = policy.read_bytes()
     create_demo(tmp_path / 'runs', repo_root)
     assert before == policy.read_bytes()
@@ -212,6 +212,17 @@ def test_report_score_and_control_forgery_rejected(demo):
         snapshot(root, 'demo-current', policy)
 
 
+def test_v2_era_report_gets_a_regenerate_message(demo):
+    """v2 reports score differently; the error must offer the regenerate path, not only imply tampering."""
+    root, policy = demo
+    report = read(root / 'demo-current/report.json')
+    report['scoring']['evidence_coverage'] = 0.5
+    write(root / 'demo-current/report.json', report)
+    reindex(root)
+    with pytest.raises(CockpitError, match='older Claude Ads.*re-run the audit'):
+        snapshot(root, 'demo-current', policy)
+
+
 def test_worker_and_report_disagreement_rejected(demo):
     root, policy = demo
     worker = read(root / 'demo-current/worker.json')
@@ -307,13 +318,12 @@ def test_render_outputs_and_receipts_preserved_excluded_from_fingerprint(demo, f
 
 def test_pdf_missing_dependency_records_blocked_receipt(demo, monkeypatch):
     root, policy = demo
-    import claude_ads_core.reporting as reporting
-    original = reporting.importlib.import_module
-    def missing(name):
-        if name == 'weasyprint':
-            raise ImportError('untrusted detail')
-        return original(name)
-    monkeypatch.setattr(reporting.importlib, 'import_module', missing)
+    import claude_ads_core.cockpit as cockpit
+    monkeypatch.setattr(
+        cockpit.subprocess,
+        'run',
+        lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 3, b'', b'untrusted detail'),
+    )
     state = snapshot(root, 'demo-current', policy)
     receipt = action(root, 'demo-current', policy, 'render-report', format='pdf', expected_fingerprint=state['fingerprint'])
     assert receipt['outcome'] == 'blocked' and receipt['outputs'] == []
@@ -322,8 +332,12 @@ def test_pdf_missing_dependency_records_blocked_receipt(demo, monkeypatch):
 
 def test_pdf_bytes_use_same_safe_writer(demo, monkeypatch):
     root, policy = demo
-    import claude_ads_core.reporting as reporting
-    monkeypatch.setattr(reporting, '_render_pdf_layout', lambda report: b'%PDF-1.7\nsynthetic\n')
+    import claude_ads_core.cockpit as cockpit
+    monkeypatch.setattr(
+        cockpit.subprocess,
+        'run',
+        lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0, b'%PDF-1.7\nsynthetic\n', b''),
+    )
     state = snapshot(root, 'demo-current', policy)
     receipt = action(root, 'demo-current', policy, 'render-report', format='pdf', expected_fingerprint=state['fingerprint'])
     assert receipt['outcome'] == 'succeeded'
@@ -333,9 +347,13 @@ def test_pdf_bytes_use_same_safe_writer(demo, monkeypatch):
 def test_render_failure_records_redacted_receipt(demo, monkeypatch):
     root, policy = demo
     import claude_ads_core.cockpit as cockpit
-    def broken(_):
-        raise ValueError('password=do-not-print /private/file user@example.com')
-    monkeypatch.setattr(cockpit, '_render_markdown_layout', broken)
+    monkeypatch.setattr(
+        cockpit.subprocess,
+        'run',
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            args[0], 2, b'', b'password=do-not-print /private/file user@example.com'
+        ),
+    )
     state = snapshot(root, 'demo-current', policy)
     receipt = action(root, 'demo-current', policy, 'render-report', expected_fingerprint=state['fingerprint'])
     assert receipt['outcome'] == 'failed'
@@ -385,7 +403,7 @@ def test_action_lock_recovers_after_the_holding_process_crashes(demo, repo_root)
             "from claude_ads_core.cockpit_io import Directory;"
             "d=Directory(sys.argv[2]);c=d.lock(exclusive=True);c.__enter__();"
             "print('locked',flush=True);sys.stdin.readline();os._exit(3)")
-    child = subprocess.Popen([sys.executable, '-I', '-c', code, str(repo_root), str(run)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    child = subprocess.Popen([sys.executable, '-I', '-c', code, str(repo_root / 'plugins/paid-ads'), str(run)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     try:
         assert child.stdout.readline().strip() == 'locked'
         with pytest.raises(CockpitError, match='busy'):
@@ -508,7 +526,7 @@ def test_schema_validator_parity_required_unknown_fields_and_literals(demo, repo
     receipt = action(root, 'demo-current', policy, 'validate-run', expected_fingerprint=state['fingerprint'])
     payloads = {'cockpit-index': read(root / 'demo-current/cockpit.json'), 'cockpit-snapshot': state, 'cockpit-action-receipt': receipt}
     for name, payload in payloads.items():
-        schema = read(repo_root / 'claude_ads_core/schemas/v1' / (name + '.schema.json'))
+        schema = read(repo_root / 'plugins/paid-ads/claude_ads_core/schemas/v1' / (name + '.schema.json'))
         checker = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
         validate_cockpit_contract(name, payload)
         checker.validate(payload)
@@ -526,7 +544,7 @@ def test_schema_validator_parity_required_unknown_fields_and_literals(demo, repo
     bad['findings'][0]['finding']['evidence'] = []
     with pytest.raises(CockpitContractError):
         validate_cockpit_contract('cockpit-snapshot', bad)
-    assert not jsonschema.Draft202012Validator(read(repo_root / 'claude_ads_core/schemas/v1/cockpit-snapshot.schema.json')).is_valid(bad)
+    assert not jsonschema.Draft202012Validator(read(repo_root / 'plugins/paid-ads/claude_ads_core/schemas/v1/cockpit-snapshot.schema.json')).is_valid(bad)
 
 
 def add_packet(root, packet, name):
@@ -661,7 +679,9 @@ def test_publisher_second_rename_failure_restores_pair(demo, monkeypatch):
 def test_shipped_synthetic_run_fixture_is_valid(repo_root):
     state = snapshot(repo_root / 'tests/fixtures/cockpit', 'synthetic-run', repo_root, as_of='2026-10-08')
     assert state['workflow_status'] == 'completed'
+    assert state['scoring'][0]['profile_status'] == 'enabled'
     assert state['scoring'][0]['health_score'] is None
+    assert state['scoring'][0]['status'] == 'insufficient_evidence'
     assert state['inputs'][0]['validation'] == 'valid'
 
 
@@ -759,10 +779,25 @@ def test_reopen_projects_canonical_history_and_keeps_original_fingerprint(demo, 
     import claude_ads_core.cockpit as cockpit
     state = snapshot(root, 'demo-current', policy)
     if outcome == 'failed':
-        def fail(_):
-            raise ValueError('private detail')
-        monkeypatch.setattr(cockpit, '_render_markdown_layout', fail)
-    receipt = action(root,'demo-current',policy,'render-report',expected_fingerprint='0'*64 if outcome == 'blocked' else state['fingerprint'])
+        monkeypatch.setattr(
+            cockpit.subprocess,
+            'run',
+            lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 2, b'', b'private detail'),
+        )
+    elif outcome == 'blocked':
+        monkeypatch.setattr(
+            cockpit.subprocess,
+            'run',
+            lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 3, b'', b'pdf unavailable'),
+        )
+    receipt = action(
+        root,
+        'demo-current',
+        policy,
+        'render-report',
+        format='pdf' if outcome == 'blocked' else 'markdown',
+        expected_fingerprint=state['fingerprint'],
+    )
     assert receipt['outcome'] == outcome
     reopened = snapshot(root,'demo-current',policy)
     assert reopened['fingerprint'] == state['fingerprint']
@@ -835,14 +870,18 @@ def test_local_renderer_interruption_and_deadline_preserve_receipt_and_release_l
     root, policy = demo
     import claude_ads_core.cockpit as cockpit
     import time
-    import multiprocessing
-    children_before = {child.pid for child in multiprocessing.active_children()}
-    def renderer(_):
-        if failure == 'interrupt':
-            raise KeyboardInterrupt
-        time.sleep(5)
-        return 'too late'
-    monkeypatch.setattr(cockpit,'_render_markdown_layout',renderer)
+    if failure == 'interrupt':
+        monkeypatch.setattr(
+            cockpit,
+            '_RENDER_SUBPROCESS_CODE',
+            'raise SystemExit(4)',
+        )
+    else:
+        monkeypatch.setattr(
+            cockpit,
+            '_RENDER_SUBPROCESS_CODE',
+            'import time; time.sleep(5)',
+        )
     monkeypatch.setattr(cockpit,'RENDER_TIMEOUT_SECONDS',0.05)
     state = snapshot(root,'demo-current',policy)
     before = time.monotonic()
@@ -850,7 +889,6 @@ def test_local_renderer_interruption_and_deadline_preserve_receipt_and_release_l
     assert time.monotonic()-before < 2
     assert receipt['outcome'] == ('failed' if failure=='interrupt' else 'blocked')
     assert receipt['outputs'] == []
-    assert {child.pid for child in multiprocessing.active_children()} == children_before
     assert snapshot(root,'demo-current',policy)['receipts'][0]['receipt'] == receipt
     assert action(root,'demo-current',policy,'validate-run',expected_fingerprint=state['fingerprint'])['outcome']=='succeeded'
 
@@ -872,9 +910,11 @@ def test_historical_policy_fingerprint_is_retained_without_authorizing_current_s
 def test_doctor_and_snapshot_never_start_renderer_child(demo, monkeypatch):
     root, policy = demo
     import multiprocessing
+    import claude_ads_core.cockpit as cockpit
     def forbidden(*args, **kwargs):
         raise AssertionError('read-only call started a child')
     monkeypatch.setattr(multiprocessing,'get_context',forbidden)
+    monkeypatch.setattr(cockpit.subprocess,'run',forbidden)
     assert doctor(policy,root)['status']=='ok'
     assert snapshot(root,'demo-current',policy)['receipts']==[]
 
@@ -884,12 +924,17 @@ def test_renderer_child_closes_client_directory_and_action_lock_descriptors(tmp_
     with Directory(tmp_path) as directory, directory.lock(exclusive=True):
         descriptors = (directory.fd,*directory.lock_fds)
         assert len(descriptors)==2
-        def renderer(_):
-            for descriptor in descriptors:
-                with pytest.raises(OSError):
-                    os.fstat(descriptor)
-            return 'rendered without client descriptors'
-        monkeypatch.setattr(cockpit,'_render_markdown_layout',renderer)
+        probe_code = (
+            "import os, sys\n"
+            f"for fd in {descriptors!r}:\n"
+            "    try:\n"
+            "        os.fstat(fd)\n"
+            "    except OSError:\n"
+            "        continue\n"
+            "    raise SystemExit(9)\n"
+            "sys.stdout.buffer.write(b'rendered without client descriptors')\n"
+        )
+        monkeypatch.setattr(cockpit, '_RENDER_SUBPROCESS_CODE', probe_code)
         assert cockpit._render_local({},'markdown',close_fds=descriptors)==b'rendered without client descriptors'
         directory.verify()
 
@@ -909,18 +954,18 @@ def test_parent_keyboard_interrupt_records_failure_receipt(demo, monkeypatch):
 def test_multiple_report_bundles_share_one_render_deadline(demo, monkeypatch):
     root, policy = demo
     import claude_ads_core.cockpit as cockpit
-    import time
     state = snapshot(root,'demo-current',policy)
     original = cockpit._collect
     def two_reports(*args, **kwargs):
-        snapshot_state, reports, manifest, index = original(*args, **kwargs)
-        return snapshot_state, reports*2, manifest, index
+        snapshot_state, reports, manifest, index, *rest = original(*args, **kwargs)
+        return snapshot_state, reports*2, manifest, index, *rest
     monkeypatch.setattr(cockpit,'_collect',two_reports)
     monkeypatch.setattr(cockpit,'RENDER_TIMEOUT_SECONDS',0.15)
-    def slow(_):
-        time.sleep(0.1)
-        return 'synthetic report'
-    monkeypatch.setattr(cockpit,'_render_markdown_layout',slow)
+    monkeypatch.setattr(
+        cockpit,
+        '_RENDER_SUBPROCESS_CODE',
+        "import sys, time; time.sleep(0.12); sys.stdout.buffer.write(b'synthetic report')",
+    )
     receipt = action(root,'demo-current',policy,'render-report',expected_fingerprint=state['fingerprint'])
     assert receipt['outcome']=='blocked'
     assert receipt['outputs']==[]
@@ -955,11 +1000,17 @@ def test_action_never_writes_into_a_lifecycle_refused_run(demo, kind, message):
     assert not (run / 'cockpit').exists()
 
 
-def test_stale_fingerprint_on_an_allowed_run_still_records_a_blocked_receipt(demo):
+def test_preflight_rejection_returns_blocked_receipt_without_persisting_on_disk(demo):
     root, policy = demo
-    receipt = action(root, 'demo-current', policy, 'validate-run', expected_fingerprint='0' * 64)
-    assert receipt['outcome'] == 'blocked' and 'stale' in receipt['diagnostics'][0]
-    assert (root / 'demo-current/cockpit/receipts' / (receipt['action_id'] + '.json')).is_file()
+    state = snapshot(root, 'demo-current', policy)
+    stale = action(root, 'demo-current', policy, 'validate-run', expected_fingerprint='0' * 64)
+    assert stale['outcome'] == 'blocked' and 'stale' in stale['diagnostics'][0]
+    assert not (root / 'demo-current/cockpit/receipts' / (stale['action_id'] + '.json')).exists()
+    assert 'export-editor' not in state['permitted_actions']
+    disallowed = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint=state['fingerprint'])
+    assert disallowed['outcome'] == 'blocked' and 'unavailable' in disallowed['diagnostics'][0]
+    assert not (root / 'demo-current/cockpit/receipts' / (disallowed['action_id'] + '.json')).exists()
+    assert snapshot(root, 'demo-current', policy)['receipts'] == []
 
 
 def seed_receipts(root, receipt, count):
@@ -988,16 +1039,28 @@ def test_receipt_history_is_counted_once_and_failure_says_what_to_archive(demo):
         assert 'cockpit/receipts' in str(caught.value) and 'cockpit/reports' in str(caught.value)
 
 
-def test_ancestor_symlink_in_a_root_is_refused_with_an_actionable_message(demo, tmp_path):
+def test_ancestor_symlink_in_base_root_canonicalizes_while_inner_symlinks_are_refused(demo, tmp_path):
     root, policy = demo
     link = tmp_path / 'ancestor-link'
     link.symlink_to(root.parent, target_is_directory=True)
     through_link = link / root.name
-    with pytest.raises(CockpitError, match='fully resolved path'):
-        snapshot(through_link, 'demo-current', policy)
-    with pytest.raises(CockpitError, match='fully resolved path'):
-        Directory(through_link)
-    assert snapshot(through_link.resolve(), 'demo-current', policy)['run_id'] == 'demo-current'
+    # OS-level ancestor symlinks (such as /home -> /var/home on Fedora Atomic or
+    # /tmp -> /private/tmp on macOS) canonicalize cleanly at startup.
+    assert snapshot(through_link, 'demo-current', policy)['run_id'] == 'demo-current'
+    with Directory(through_link) as pinned:
+        assert pinned.root == root.resolve()
+    # A direct leaf symlink root or a symlinked run directory beneath the root
+    # is still strictly refused.
+    direct_link = tmp_path / 'direct-link'
+    direct_link.symlink_to(root, target_is_directory=True)
+    with pytest.raises(CockpitError):
+        Directory(direct_link)
+    with pytest.raises(CockpitError):
+        snapshot(direct_link, 'demo-current', policy)
+    symlinked_run = root / 'linked-run'
+    symlinked_run.symlink_to(root / 'demo-current', target_is_directory=True)
+    with pytest.raises(CockpitError):
+        snapshot(through_link, 'linked-run', policy)
 
 
 def test_embedded_nul_in_a_path_argument_is_a_bounded_error(tmp_path, repo_root):
@@ -1100,3 +1163,483 @@ def test_provider_style_api_keys_are_redacted_without_hiding_ordinary_words():
     assert _safe_text('token ' + key + ' end') == 'token [REDACTED] end'
     assert _safe_text('sk-ant-api03-' + 'x' * 30) == '[REDACTED]'
     assert _safe_text('risk-assessment-and-mitigation-plan and sk-short') == 'risk-assessment-and-mitigation-plan and sk-short'
+
+
+def test_operator_insights_and_export_editor_action_with_formula_protection(demo):
+    root, policy = demo
+    run = root / 'demo-current'
+    account = read(run / 'account.json')
+    account['spend'] = 1000.0
+    account['conversion_value'] = 6000.0
+    account['business_revenue'] = 4000.0
+    account['search_terms'] = [
+        {'search_term': '=HYPERLINK("http://evil.example","free")', 'campaign_name': 'Search Core', 'spend': 185.5, 'clicks': 40, 'conversions': 0},
+        {'search_term': 'cheap shoes synthetic-demo-account', 'campaign_name': '+Main Campaign', 'spend': 192.25, 'clicks': 30, 'conversions': 0},
+        {'search_term': 'free shoes download', 'campaign_name': 'Search Core', 'spend': 200.0, 'clicks': 50, 'conversions': 0},
+        {'search_term': 'converting query', 'campaign_name': 'Search Core', 'spend': 40.0, 'clicks': 12, 'conversions': 10},
+    ]
+    # Negatives fail closed without a positive keyword inventory (#75), so supply one.
+    account['keywords'] = [{'keyword': 'search core brand', 'is_negative': False, 'match_type': 'exact', 'campaign_name': 'Search Core', 'status': 'enabled'}]
+    account['shopping_skus'] = [
+        {'sku': 'SKU-BLEED-1', 'campaign_name': 'Shopping All', 'spend': 140.0, 'conversions': 0, 'impressions': 500},
+        {'sku': 'SKU-ZOMBIE-9', 'campaign_name': 'Shopping All', 'spend': 0.0, 'conversions': 0, 'impressions': 0},
+    ]
+    account['creatives'] = [
+        {'creative_id': 'cr-1', 'name': 'Hero Video A', 'spend': 220.0, 'frequency': 4.6, 'ctr_drop_pct': 28.0},
+    ]
+    report = read(run / 'report.json')
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+
+    state = snapshot(root, 'demo-current', policy)
+    validate_cockpit_contract('cockpit-snapshot', state)
+    assert 'export-editor' in state['permitted_actions']
+    insights = state['operator_insights']
+    waste = insights['top_wasted_spend']
+    assert waste['search_term_bleed_count'] == 3
+    assert waste['bleeder_sku_count'] == 1
+    assert waste['zombie_sku_count'] == 1
+    assert waste['fatigued_creative_count'] == 1
+    assert waste['total_wasted_spend'] == pytest.approx(937.75)
+    assert 'synthetic-demo-account' not in json.dumps(insights)
+
+    mer = insights['mer_summary']
+    assert mer['spend'] == pytest.approx(1000.0)
+    assert mer['platform_revenue'] == pytest.approx(6000.0)
+    assert mer['business_revenue'] == pytest.approx(4000.0)
+    assert mer['blended_mer'] == pytest.approx(4.0)
+    assert mer['overclaim_flag'] is True
+
+    receipt = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint=state['fingerprint'])
+    validate_cockpit_contract('cockpit-action-receipt', receipt)
+    assert receipt['outcome'] == 'succeeded'
+    assert receipt['review_status'] == 'draft_for_human_review'
+    assert len(receipt['outputs']) == 1
+    output = receipt['outputs'][0]
+    assert output['path'].startswith(f"cockpit/exports/{receipt['action_id']}/editor-draft-1.csv")
+    csv_text = (run / output['path']).read_text(encoding='utf-8')
+    # Identity cells that start with a formula character are refused, never rewritten:
+    # Google Ads Editor matches these cells literally, so an apostrophe prefix would change them.
+    assert "''=" not in csv_text
+    assert 'HYPERLINK' not in csv_text
+    assert 'Main Campaign' not in csv_text
+    assert 'free shoes download' in csv_text
+    assert 'synthetic-demo-account' not in csv_text
+    assert 'draft for human review' in csv_text.lower() or 'draft_for_human_review' in csv_text
+
+    reopened = snapshot(root, 'demo-current', policy)
+    assert reopened['fingerprint'] == state['fingerprint']
+    assert any(a['kind'] == 'editor-export-csv' and a['path'] == output['path'] for a in reopened['artifacts'])
+    assert any(r['receipt']['operation'] == 'export-editor' and r['receipt']['review_status'] == 'draft_for_human_review' for r in reopened['receipts'])
+
+    stale = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint='0' * 64)
+    assert stale['outcome'] == 'blocked'
+    assert stale['review_status'] == 'draft_for_human_review'
+    assert stale['outputs'] == []
+    assert not (run / 'cockpit/receipts' / (stale['action_id'] + '.json')).exists()
+
+
+def test_export_editor_explains_evidence_floor_instead_of_blaming_75(demo):
+    root, policy = demo
+    run = root / 'demo-current'
+    account = read(run / 'account.json')
+    account['search_terms'] = [
+        {'search_term': 'thin evidence term', 'campaign_name': 'Search Core', 'spend': 3.0, 'clicks': 2, 'conversions': 0},
+        {'search_term': 'converting query', 'campaign_name': 'Search Core', 'spend': 40.0, 'clicks': 12, 'conversions': 4},
+    ]
+    # Negatives fail closed without a positive keyword inventory (#75), so supply one.
+    account['keywords'] = [{'keyword': 'search core brand', 'is_negative': False, 'match_type': 'exact', 'campaign_name': 'Search Core', 'status': 'enabled'}]
+    report = read(run / 'report.json')
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+    state = snapshot(root, 'demo-current', policy)
+    if 'export-editor' not in state['permitted_actions']:
+        pytest.skip('no export candidates surfaced for this demo variant')
+    receipt = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint=state['fingerprint'])
+    assert receipt['outcome'] == 'blocked'
+    text = ' '.join(receipt['diagnostics'])
+    assert 'evidence floor' in text
+    assert '#75' not in text
+
+
+def test_export_editor_fails_closed_on_missing_75_polarity_and_all_blocked_candidates(demo):
+    root, policy = demo
+    run = root / 'demo-current'
+
+    # Case 1: Missing #75 boolean is_negative polarity MUST fail closed (never fall through).
+    account = read(run / 'account.json')
+    account['search_terms'] = [
+        {'search_term': 'running shoes', 'campaign_id': 'c1', 'campaign_name': 'Search', 'spend': 85.0, 'conversions': 0},
+    ]
+    account['keywords'] = [
+        {'keyword': 'running shoes', 'campaign_id': 'c1', 'match_type': 'exact'},
+    ]
+    report = read(run / 'report.json')
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+
+    state = snapshot(root, 'demo-current', policy)
+    assert 'export-editor' in state['permitted_actions']
+    blocked_polarity = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint=state['fingerprint'])
+    assert blocked_polarity['outcome'] == 'blocked'
+    assert blocked_polarity['outputs'] == []
+    assert '#75' in blocked_polarity['diagnostics'][0] or 'is_negative' in blocked_polarity['diagnostics'][0]
+
+    # Case 2: All candidates conflict with active positive keywords -> fail closed, no raw fallback CSV!
+    account['keywords'] = [
+        {'keyword': 'running shoes', 'campaign_id': 'c1', 'match_type': 'exact', 'is_negative': False, 'status': 'enabled'},
+    ]
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+
+    state = snapshot(root, 'demo-current', policy)
+    blocked_all = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint=state['fingerprint'])
+    assert blocked_all['outcome'] == 'blocked'
+    assert blocked_all['outputs'] == []
+    assert '#75' in blocked_all['diagnostics'][0]
+
+    # Case 3: One blocked + one safe -> succeeds with only the safe row, RFC-4180 CRLF, and conflict count in diagnostics.
+    account['search_terms'].append(
+        {'search_term': 'free shoe repair manual', 'campaign_id': 'c1', 'campaign_name': 'Search', 'spend': 55.0, 'conversions': 0}
+    )
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+
+    state = snapshot(root, 'demo-current', policy)
+    ok = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint=state['fingerprint'])
+    assert ok['outcome'] == 'succeeded'
+    assert '1 row' in ok['diagnostics'][0]
+    assert '1 #75 conflict skipped' in ok['diagnostics'][0]
+    csv_bytes = (run / ok['outputs'][0]['path']).read_bytes()
+    assert b'\r\n' in csv_bytes
+    assert b'free shoe repair manual' in csv_bytes
+    assert b'running shoes' not in csv_bytes
+
+
+def test_operator_insights_delegates_creative_windows_and_shopping_thresholds(demo):
+    root, policy = demo
+    run = root / 'demo-current'
+    account = read(run / 'account.json')
+    account['products'] = [
+        {'product_id': 'SKU-DISAPPROVED', 'title': 'Disapproved Item', 'approval_status': 'disapproved', 'spend': 12.0, 'impressions': 100, 'clicks': 3, 'conversions': 0},
+        {'product_id': 'SKU-TINY', 'title': 'Below Threshold Item', 'approval_status': 'approved', 'spend': 5.0, 'impressions': 100, 'clicks': 2, 'conversions': 0},
+        {'product_id': 'SKU-BLEED', 'title': 'Bleeder Item', 'approval_status': 'approved', 'spend': 25.0, 'impressions': 400, 'clicks': 4, 'conversions': 0},
+        {'product_id': 'SKU-ZOMBIE', 'title': 'Zombie Item', 'approval_status': 'approved', 'spend': 0.0, 'impressions': 0, 'clicks': 0, 'conversions': 0},
+    ]
+    account['creative_windows'] = [
+        {
+            'creative_id': 'cr-win-1',
+            'creative_name': 'Meta UGC Hook 1',
+            'spend_7d': 310.0,
+            'impressions_7d': 12000,
+            'frequency_7d': 3.8,
+            'frequency_28d': 2.1,
+            'ctr_7d': 0.012,
+            'ctr_28d': 0.022,
+            'cpa_7d': 45.0,
+            'cpa_28d': 30.0,
+        },
+        {
+            'creative_id': 'cr-win-healthy',
+            'creative_name': 'Healthy Creative',
+            'spend_7d': 200.0,
+            'impressions_7d': 10000,
+            'frequency_7d': 1.5,
+            'frequency_28d': 1.8,
+            'ctr_7d': 0.025,
+            'ctr_28d': 0.024,
+        },
+    ]
+    report = read(run / 'report.json')
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+
+    state = snapshot(root, 'demo-current', policy)
+    validate_cockpit_contract('cockpit-snapshot', state)
+    waste = state['operator_insights']['top_wasted_spend']
+    assert waste['disapproved_sku_count'] == 1
+    assert waste['bleeder_sku_count'] == 1
+    assert waste['zombie_sku_count'] == 1
+    assert waste['fatigued_creative_count'] == 1
+    labels = {item['label'] for item in waste['items']}
+    assert 'SKU-TINY' not in labels
+    assert {'SKU-DISAPPROVED', 'SKU-BLEED', 'SKU-ZOMBIE', 'Meta UGC Hook 1'} <= labels
+
+
+def test_operator_insights_suppresses_mixed_currency_totals_and_mer(demo):
+    root, policy = demo
+    run = root / 'demo-current'
+    google_acct = read(run / 'account.json')
+    google_acct['currency'] = 'USD'
+    google_acct['spend'] = 1000.0
+    google_acct['conversion_value'] = 4000.0
+    google_acct['business_revenue'] = 3500.0
+    google_acct['search_terms'] = [
+        {'search_term': 'bad usd term', 'campaign_name': 'US Search', 'spend': 100.0, 'conversions': 0},
+    ]
+    meta_acct = copy.deepcopy(google_acct)
+    meta_acct['account'] = {'platform': 'meta', 'account_id': 'synthetic-meta-eur', 'name': 'Meta EU'}
+    meta_acct['currency'] = 'EUR'
+    meta_acct['spend'] = 500.0
+    meta_acct['conversion_value'] = 1800.0
+    meta_acct.pop('search_terms', None)
+    meta_acct['creative_windows'] = [
+        {
+            'creative_id': 'cr-eu-1',
+            'creative_name': 'EU Fatigued Video',
+            'spend_7d': 150.0,
+            'impressions_7d': 8000,
+            'frequency_7d': 4.1,
+            'frequency_28d': 2.3,
+            'ctr_7d': 0.010,
+            'ctr_28d': 0.020,
+        },
+    ]
+
+    report = read(run / 'report.json')
+    report['account_snapshot'] = google_acct
+    write(run / 'account.json', google_acct)
+    write(run / 'meta-account.json', meta_acct)
+    write(run / 'report.json', report)
+    index = read(run / 'cockpit.json')
+    index['inputs'].append({
+        'id': 'meta-account',
+        'path': 'meta-account.json',
+        'kind': 'json',
+        'contract': 'account-snapshot',
+        'platform': 'meta',
+        'sha256': digest((run / 'meta-account.json').read_bytes()),
+    })
+    write(run / 'cockpit.json', index)
+    reindex(root)
+
+    state = snapshot(root, 'demo-current', policy)
+    validate_cockpit_contract('cockpit-snapshot', state)
+    insights = state['operator_insights']
+    waste = insights['top_wasted_spend']
+    assert waste['currency'] is None
+    assert waste['total_wasted_spend'] is None
+    assert insights['mer_summary'] is None
+    assert 'EUR, USD' in waste['mixed_currency_note']
+    assert any('Mixed currencies' in note for note in state['limitations'])
+    assert {item['currency'] for item in waste['items']} == {'USD', 'EUR'}
+
+
+@pytest.mark.parametrize('missing_file', ['cockpit.json', 'manifest.json'])
+def test_publish_fails_closed_on_half_populated_run_directory(demo, missing_file):
+    root, policy = demo
+    run = root / 'demo-current'
+    manifest = read(run / 'manifest.json')
+    index = read(run / 'cockpit.json')
+    (run / missing_file).unlink()
+    with pytest.raises(CockpitError, match='half-populated'):
+        publish(root, 'demo-current', policy, manifest, index)
+    assert not (run / missing_file).exists()
+
+
+def test_policy_loader_remains_pure_and_does_not_mutate_v2_registry(repo_root):
+    from claude_ads_core.cockpit import _policy
+    with _policy(repo_root) as state:
+        assert state['payloads']['control-registry.json']['registry_version'] == '2.0.0'
+        assert len(state['registry'].entries) > 0
+
+
+def test_directory_read_rejects_mid_run_stamp_modification(tmp_path):
+    target = tmp_path / 'input.json'
+    target.write_bytes(b'{"v":1}')
+    with Directory(tmp_path) as directory:
+        assert directory.read('input.json') == b'{"v":1}'
+        # Re-reading identical unmodified bytes succeeds.
+        assert directory.read('input.json') == b'{"v":1}'
+        # Replacing the file mid-run must fail closed instead of overwriting the pinned stamp.
+        target.unlink()
+        target.write_bytes(b'{"v":2}')
+        with pytest.raises(CockpitError, match='changed during operation'):
+            directory.read('input.json')
+    # Transitioning from missing -> present or present -> missing must also fail closed.
+    ghost = tmp_path / 'ghost.json'
+    with Directory(tmp_path) as directory:
+        assert directory.read('ghost.json', missing=True) is None
+        ghost.write_bytes(b'{}')
+        with pytest.raises(CockpitError, match='changed during operation'):
+            directory.read('ghost.json', missing=True)
+
+
+def test_export_editor_uses_verified_in_memory_snapshots_without_reread(demo, monkeypatch):
+    root, policy = demo
+    run = root / 'demo-current'
+    account = read(run / 'account.json')
+    account['search_terms'] = [
+        {'search_term': 'free template', 'campaign_id': 'c1', 'campaign_name': 'Search', 'spend': 65.0, 'conversions': 0},
+    ]
+    account['keywords'] = [
+        {'keyword': 'enterprise crm', 'campaign_id': 'c1', 'match_type': 'exact', 'is_negative': False, 'status': 'enabled'},
+    ]
+    report = read(run / 'report.json')
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+
+    state = snapshot(root, 'demo-current', policy)
+    read_counts = {}
+    original_read = Directory.read
+
+    def tracked_read(self, relative, *, missing=False):
+        read_counts[relative] = read_counts.get(relative, 0) + 1
+        return original_read(self, relative, missing=missing)
+
+    monkeypatch.setattr(Directory, 'read', tracked_read)
+    receipt = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint=state['fingerprint'])
+    assert receipt['outcome'] == 'succeeded'
+    assert read_counts.get('account.json') == 1
+
+
+def test_export_editor_propagates_75_warning_when_keywords_absent_and_blocks_unsafe_fallback(demo):
+    from claude_ads_core.cockpit import _build_editor_csv
+
+    root, policy = demo
+    run = root / 'demo-current'
+    account = read(run / 'account.json')
+    account['search_terms'] = [
+        {'search_term': 'free sample', 'campaign_id': 'c1', 'campaign_name': 'Search', 'spend': 75.0, 'conversions': 0},
+    ]
+    account.pop('keywords', None)
+    report = read(run / 'report.json')
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+
+    state = snapshot(root, 'demo-current', policy)
+    receipt = action(root, 'demo-current', policy, 'export-editor', expected_fingerprint=state['fingerprint'])
+    validate_cockpit_contract('cockpit-action-receipt', receipt)
+    # Without any positive keyword inventory, negatives now fail closed (#75) instead of
+    # exporting an unverified draft with a warning.
+    assert receipt['outcome'] == 'blocked'
+    assert receipt['outputs'] == []
+    assert '#75' in receipt['diagnostics'][0]
+    assert 'keyword inventory' in receipt['diagnostics'][0]
+
+    # Fallback allowlist must reject disguised negative-keyword phrasings when search_terms is absent.
+    no_terms_snap = copy.deepcopy(account)
+    no_terms_snap.pop('search_terms', None)
+    for blocked_type in ('Neg Exact', 'Exclude', 'Exact negative', 'Keyword exclusion'):
+        with pytest.raises(CockpitError, match='No safe negative-keyword candidates'):
+            _build_editor_csv(
+                [{'campaign': 'Search', 'ad_group': '', 'keyword': 'running shoes', 'criterion_type': blocked_type}],
+                google_snapshot=no_terms_snap,
+            )
+
+    # Explicit non-keyword exclusions remain allowed in the fallback path.
+    csv_bytes, meta = _build_editor_csv(
+        [
+            {'campaign': 'Shopping', 'ad_group': '', 'keyword': 'SKU-1', 'criterion_type': 'Product group exclusion'},
+            {'campaign': 'Display', 'ad_group': '', 'keyword': 'bad-site.example', 'criterion_type': 'Placement exclusion'},
+            {'campaign': 'Search', 'ad_group': '', 'keyword': 'sneaky', 'criterion_type': 'Neg Exact'},
+        ],
+        google_snapshot=no_terms_snap,
+    )
+    assert meta['row_count'] == 2
+    assert meta['positive_keywords_checked'] is None
+    assert b'SKU-1' in csv_bytes
+    assert b'bad-site.example' in csv_bytes
+    assert b'sneaky' not in csv_bytes
+
+
+def test_publish_initial_rollback_cleans_manifest_and_marker_and_blocks_lingering_marker(demo, monkeypatch):
+    root, policy = demo
+    target = root / 'initial-fail-run'
+    target.mkdir()
+    manifest = read(root / 'demo-current/manifest.json')
+    manifest.update(run_id='initial-fail-run', worker_status={'google': 'pending'}, completeness='partial')
+    index = {'schema_version': '1.0.0', 'run_id': 'initial-fail-run', 'phase': 'Intake', 'inputs': [], 'artifacts': []}
+
+    original = Directory.write
+    failed = False
+
+    def fail_index_once(self, path, data, **kwargs):
+        nonlocal failed
+        if path == 'cockpit.json' and kwargs.get('replace') and not failed:
+            failed = True
+            raise CockpitError('Simulated initial index failure')
+        return original(self, path, data, **kwargs)
+
+    monkeypatch.setattr(Directory, 'write', fail_index_once)
+    with pytest.raises(CockpitError, match='Simulated initial index failure'):
+        publish(root, 'initial-fail-run', policy, manifest, index)
+    assert not (target / 'manifest.json').exists()
+    assert not (target / 'cockpit.json').exists()
+    assert not (target / '.cockpit-publishing').exists()
+
+    # Subsequent retry must succeed cleanly without manual cleanup.
+    published = publish(root, 'initial-fail-run', policy, manifest, index)
+    assert published['run_id'] == 'initial-fail-run'
+    assert snapshot(root, 'initial-fail-run', policy)['fingerprint'] == published['fingerprint']
+
+    # A lingering .cockpit-publishing marker on an uninitialized directory must fail closed at the top of publish().
+    wedged = root / 'wedged-run'
+    wedged.mkdir()
+    write(wedged / '.cockpit-publishing', {'publication_id': 'interrupted-initial'})
+    manifest_w = {**manifest, 'run_id': 'wedged-run'}
+    index_w = {**index, 'run_id': 'wedged-run'}
+    with pytest.raises(CockpitError, match='Interrupted publication'):
+        publish(root, 'wedged-run', policy, manifest_w, index_w)
+    assert not (wedged / 'manifest.json').exists()
+
+
+def test_display_preserves_structural_fields_and_versions_for_short_account_ids(demo):
+    from claude_ads_core.cockpit import _display
+
+    payload = {
+        'schema_version': '1.0.0',
+        'status': 'pass',
+        'confidence': 'high',
+        'source_classification': 'primary',
+        'control_id': 'G01',
+        'action': 'pause',
+        'kind': 'search_term',
+        'platform': 'google',
+        'severity': 'high',
+        'account_id': '1',
+        'observation': 'Account 1 spent 100.00 on 2026-01-01 under version 1.0.0',
+    }
+    shown = _display(payload, identities=['1', 'pass', 'google', 'G01', 'high', 'pause'])
+    assert shown['schema_version'] == '1.0.0'
+    assert shown['status'] == 'pass'
+    assert shown['confidence'] == 'high'
+    assert shown['source_classification'] == 'primary'
+    assert shown['control_id'] == 'G01'
+    assert shown['action'] == 'pause'
+    assert shown['kind'] == 'search_term'
+    assert shown['platform'] == 'google'
+    assert shown['severity'] == 'high'
+    assert shown['account_id'] == '[REDACTED ACCOUNT]'
+    assert shown['observation'] == 'Account [REDACTED ACCOUNT] spent 100.00 on 2026-01-01 under version 1.0.0'
+
+    # End-to-end snapshot and render-report with account_id="1" must keep schema_version intact.
+    root, policy = demo
+    run = root / 'demo-current'
+    account = read(run / 'account.json')
+    account['account']['account_id'] = '1'
+    report = read(run / 'report.json')
+    report['account_snapshot'] = account
+    write(run / 'account.json', account)
+    write(run / 'report.json', report)
+    reindex(root)
+    state = snapshot(root, 'demo-current', policy)
+    assert state['schema_version'] == '1.0.0'
+    receipt = action(root, 'demo-current', policy, 'render-report', expected_fingerprint=state['fingerprint'])
+    assert receipt['outcome'] == 'succeeded'

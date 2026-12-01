@@ -7,6 +7,241 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-02
+
+### Breaking changes
+
+* **Plugin slug rename:** the Claude Code plugin is now `paid-ads` (was
+  `claude-ads`) in the same `ai-marketing-hub-claude-ads` marketplace. Plugin
+  commands move from `/claude-ads:*` to `/paid-ads:*` (for example
+  `/paid-ads:ads audit google`). Standalone installs keep `/ads`. Saved v2 plugin
+  options do not carry over.
+* **Agents consolidated:** the 17 v2 `audit-*` workers and the 4 creative agents
+  (`copy-writer`, `creative-strategist`, `format-adapter`, `visual-designer`) are
+  removed in favor of 2 generic workers (`audit-platform`, `audit-cross-platform`).
+  Maintainer-only agents moved to `.claude/agents/` and no longer ship.
+* **macOS Intel wheels dropped:** managed Python dependencies are published for
+  Apple silicon only. Intel Macs install the skills with `--no-deps`.
+* **Temporary legacy entry:** the marketplace keeps a `claude-ads` entry that points
+  at the immutable `v2.1.1` tag (the final v2 release) so existing v2 installs keep working. It
+  expires on 2027-03-01, and the release audit fails from that date until the
+  entry is removed.
+* **Cockpit runs do not cross versions:** run directories and report bundles made
+  by Claude Ads v2 do not open in the v3 Cockpit, and the v2 core does not read v3
+  runs. Re-run the audit with Paid Ads 3 in a new run directory; the Cockpit error
+  now says so instead of only reporting a policy mismatch. Update the Cockpit mod
+  to 0.2.0 too: Cockpit 0.1.0 rejects the v3 snapshot, which gained fields.
+* **Negatives export fails closed without a keyword list:** `export-editor --kind
+  negatives` refuses to emit negatives when no positive keyword inventory is
+  available (a keyword export, or the Keyword and Added/Excluded columns of a search
+  terms report). Pass `--allow-missing-keyword-inventory` to keep the old
+  warn-and-export behavior.
+* **Stricter inputs:** `math --gross-margin` accepts a fraction (`0.4`) or an explicit
+  percent (`40%`); a bare value above 1 is rejected as ambiguous. UI CSV and API JSON
+  imports are limited to 250,000 rows. Files with no currency code record currency
+  `XXX` with a warning instead of assuming USD, and an unparseable date banner sets
+  `window_known: false` instead of using today's date.
+
+### Upgrading
+
+See [Upgrading from v2](README.md#upgrading-from-v2) in the README for the exact
+commands: switch plugin installs to `paid-ads`, pin the `v2` marketplace to stay
+on v2 after 2027-03-01, or re-run the v3 standalone installer.
+
+### Added
+
+* **Plugin rename and clean plugin root (Issue #98):** renamed the shipped plugin
+  to `paid-ads` under a single-source `plugins/paid-ads/` root (`skills/`,
+  `agents/`, `scripts/`, `claude_ads_core/`, `control-plane/`,
+  `requirements.lock`, `.claude-plugin/plugin.json`) with 512x512 plugin icons
+  for strict `claude plugin validate --strict --profile directory` compliance.
+  The `v2` branch is frozen at `v2.1.x` (2.1.1 is the final v2 release).
+* **`claude.ai` Skill ZIP distribution (Issue #51):** added the portable,
+  Markdown-only `paid-ads-3.0.0-claude-ai-skill.zip` release artifact (skills
+  and references only, with no `.py` files for Anthropic uploader
+  compatibility). In `claude.ai` chat, audits use `<=25`-row inline arithmetic
+  with explicit totals (or optional separate upload of zero-dependency
+  `scripts/diagnose_portable.py` in Code Execution), while local `--no-deps` or
+  checkout users can run `scripts/diagnose_portable.py` directly without a
+  `.venv`.
+* **Paid-Media MVP (`claude-ads-core`):** added `AccountSnapshot v2`, forgiving
+  Google Ads and Meta Ads UI-CSV and GAQL ingestion (`ingest-export`),
+  deterministic `diagnose` checks (search-term N-gram waste, Shopping
+  zombie/bleeder SKU and PMax channel-mix triage, Meta creative-fatigue
+  detection, Budget-IS loss, and August 2026 Smart Bidding readiness), `math`
+  engine (MER, nCAC, break-even ROAS, pacing), reviewed Google Ads Editor
+  bulk-CSV export (`draft_for_human_review` with CSV formula-injection
+  protection), and **17 active Tier-1 scored controls** (10 Google Ads, 7 Meta
+  Ads) safe against Issues #50, #53, and #75.
+* **Apple Ads Platform API `v1` and Amazon Unified Reporting `v1` adapters:**
+  shipped fixture-verified native export adapters for Apple Ads Platform API
+  `v1` (ahead of the 2027-01-26 `v5` shutoff) and Amazon Ads Unified Reporting
+  `v1` (ahead of the 2027-06-30 Reporting API `v3` shutoff).
+* **Cockpit 0.2.0 operator views and draft export (`ads-cockpit`):** added
+  optional `operator_insights` (Top Wasted Spend for search-term bleed,
+  zombie/bleeder SKUs, and fatigued creatives; Platform vs Blended MER with
+  attribution overclaim warning) to Overview and a local `export-editor` action
+  with `draft_for_human_review` receipts and CSV formula-injection protection.
+* **Hybrid stdlib installer (`plugins/paid-ads/scripts/manage_install.py`):**
+  consolidated ~2,650 LOC of duplicated Bash and PowerShell install/uninstall
+  logic into one Python 3.9+ stdlib manager behind slim pre-trust shell and
+  PowerShell wrappers, adding `--deps-only`, `--dry-run`, `--target=agents`,
+  unified atomic JSON v2 ownership manifests (`.paid-ads-<target>.manifest.json`)
+  with legacy v2 TSV and JSON v1 uninstall/migration support, Python 3.13+
+  `scripts/__pycache__` selective bytecode cleanup, and `linux-arm64` support.
+* **Smart Python interpreter discovery:** added `$CLAUDE_ADS_PYTHON` ->
+  `python3.13` -> `python3.12` -> `python3.11` -> `uv python find --system --no-project`
+  -> `python3` probing (and `py -3.13`/`3.12`/`3.11` on Windows) so hosts whose
+  default `python3` is `3.14` still pick an installed supported interpreter
+  (thanks to `@GrzegorzAgree` for the Python selection idea in
+  AI-Marketing-Hub/claude-ads#16).
+
+### Changed
+
+* **Platform evidence and cutoffs:** updated Google Ads references for API
+  `v26`/`v26.2`, reclassified `google-ads-mcp` write-safety posture, and
+  refreshed platform API cutoffs across 11 additional advertising platforms.
+* **Ambient context and agent consolidation:** cut the always-loaded skill
+  description text by 52% (11,619 to 5,582 characters across the 34 skills) and consolidated per-platform workers into two generic parameterized
+  workers (`agents/audit-platform.md` and `agents/audit-cross-platform.md`),
+  moving maintainer-only agents to `.claude/agents/`.
+* **Governance and evaluation simplification:** removed ~26.5k LOC of redundant
+  governance/eval scaffolding in favor of streamlined `tools/` release checks
+  and `tools/eval_release_smoke.py`.
+* **Supported wheel matrix:** added `linux-arm64` (`runtime-linux-arm64-cp311..313`)
+  and CPython 3.13 (`cp313`), and dropped `macos-x86_64` from the managed wheel
+  target matrix.
+
+### Fixed
+
+* **Negative keyword self-blocking (#75):** campaign and ad group names are kept in
+  their own fields instead of being stored as IDs, and scope is proven different only
+  when like-for-like identifiers differ; anything else counts as unknown and blocks
+  the negative. Search terms that are already Added keywords, or equal their
+  triggering keyword, are never proposed. Paused positive keywords are protected
+  (only removed keywords are ignored), search terms without any campaign scope are
+  refused (`skipped_unscoped_rows`) instead of becoming account-level negatives, and
+  one shared Unicode normalizer (NFKC, Turkish dotted I, combining marks kept) drives
+  tokens, aggregation and the safety check.
+* **Unknown conversions stay unknown:** common conversion columns (Conversions,
+  Conv., All conv., Conversions (by conv. time), Purchases and localized names) are
+  recognized and recorded as `conversion_metric`. When conversions are missing, no
+  zero-conversion waste, negatives, bleeder or fatigue calls are made. Meta Results
+  count as conversions only when the Result indicator is a conversion type.
+* **Real campaigns named like totals are kept:** a row is treated as a summary only
+  when its marker sits in a dimension cell and every other dimension cell is empty,
+  so campaigns such as `Total - Brand` are no longer dropped.
+* **Currency, window and campaign identity:** explicit currency codes in headers or a
+  Currency code column win over symbols (`R$`, `C$`, `A$` parse), localized date
+  banners parse, same-name campaigns with different statuses stay separate, impression
+  share is impression-weighted across rows, and Editor bid strategy labels use the
+  exact Editor values (for example `Target CPA`).
+* **Memory:** n-gram totals are stored compactly and only the top terms are kept;
+  150,000 unique search terms now peak near 560 MB instead of 1.66 GB.
+* **Final safety review fixes:** a keyword list counts as protection only when it has
+  an enabled or paused positive keyword; day-first dates (`01/11/2026`) are detected
+  once per file and mixed date orders are refused; diagnostics JSON passed to
+  `export-editor` keeps the report's keyword and Excluded protections; Editor rows
+  whose Campaign or Ad Group is only a numeric ID are refused (`skipped_id_only_rows`);
+  impression share and lost impression share are weighted by eligible impressions;
+  Editor-style keyword exports (`Negative exact` criterion types) are parsed; and a
+  `--currency` that conflicts with the file's own code produces a warning.
+* **Number parsing:** the decimal convention (for example `1.234,56` versus
+  `1,234.56`) is detected once per file from unambiguous metric cells, and mixed
+  or ambiguous files raise an error instead of being guessed per cell. Count
+  columns (impressions, clicks, conversions where whole numbers are expected) must
+  be whole numbers.
+* **Localized total rows:** summary rows such as `Gesamt` or `Total : Compte` are
+  removed before diagnostics instead of being counted as campaigns.
+* **Meta CTR units:** a 28-day CTR exported as a percent without the `%` sign is
+  normalized before the fatigue check, removing false "CTR decayed 99%" findings.
+* **G14 abstains:** the negative keyword control returns `unknown` instead of a
+  high pass when no negative keyword data was supplied.
+* **Editor CSV safety:** identity cells that look like spreadsheet formulas are
+  refused rather than rewritten, and are reported in `skipped_unsafe_rows`.
+* **Data quality:** exact duplicate rows are dropped and negative cost refund rows
+  are handled, each reported in `data_quality_warnings`.
+* **Negative candidate evidence floors:** a zero-conversion search term becomes a
+  negative candidate only after `--min-clicks` (default 10) and `--min-spend`
+  (default one account-average CPA).
+* **Portable diagnostics parity:** `diagnose_portable.py` now mirrors the package's
+  core checks, fails closed on mixed currencies, and abstains on keyword exports. A
+  parity test runs it and `claude-ads-core` on one fixture corpus and enforces the
+  shared outputs. The earlier "full parity" claim is withdrawn.
+* **Installer upgrades:** re-running the installer prunes files from the previous
+  version that this version no longer ships (including v2 agents), verified
+  against the `file_sha256` key now recorded in the ownership manifest or a known
+  v2 release digest. Edited files that are no longer shipped are kept and listed;
+  an edited file that is still shipped is saved as `<name>.user-<timestamp>.bak`
+  before the new version is installed. Uninstall deletes
+  recursively only inside the managed `.venv`.
+* **Installer safety on uninstall:** a file is deleted only when its bytes match the
+  hash recorded at install (or a known v2 release digest, now including 2.1.1);
+  manifest entries without a hash are kept and listed, and the managed environment
+  must contain exactly the locked packages before the receipt is written. A
+  manifest may only claim the `ads/` and `ads-*/` skill folders and known agent
+  names, install and uninstall take a lock so overlapping runs cannot corrupt the
+  environment, Ctrl-C during the environment build restores the previous state,
+  and an interrupted first copy completes on the next run.
+* **Python discovery:** pre-release interpreters (such as Ubuntu 22.04's
+  `python3.11` 3.11.0rc1) are skipped, pip older than 22.2 fails with a clear
+  message instead of a usage dump, CPython 3.11 virtual environments no longer keep
+  the unlocked setuptools seed, and install guidance is specific to each distro.
+* **Safer script outputs:** `--output` paths are refused when any segment is a dot
+  directory or an agent control file (`.claude/`, `.git/`, `.github/`, `.mcp.json`,
+  `CLAUDE.md`, `AGENTS.md`, `AGENTS.override.md`, `settings.json` and similar,
+  including Unicode lookalikes and NTFS stream names), and outputs are written
+  atomically without following symlinks, so fetched web content cannot be written
+  into files an agent later loads.
+* **Installer portability:** Windows profile paths with parentheses install, the
+  PowerShell wrappers use `-LiteralPath`, the shell wrappers run on bash 3.2 and
+  BSD tools (stock macOS), and messages for unsupported Python, old glibc, musl,
+  and Intel Macs say what to do next. A symlinked skills directory inside your home
+  (GNU Stow, chezmoi) is accepted when you own it and it is not world-writable.
+* **Redaction coverage:** Google OAuth access and refresh tokens (`ya29.`, `1//`),
+  OAuth client secrets (`GOCSPX-`), provider API tokens, every `Authorization`
+  scheme (not only Bearer), and camelCase credential keys such as
+  `GoogleAdsDeveloperToken` and `bearerToken` are redacted, along with URL
+  credentials (`https://user:pass@host`), Slack and Discord webhook URLs, Groq keys,
+  Amazon Ads `Atzr|`/`Atza|` tokens and URL-encoded secrets, while ordinary ad
+  metrics such as `phone_calls` and `email_opt_in_rate` and ad copy stay readable.
+* **Cockpit export messages:** when every candidate is below the evidence floor or
+  refused as unsafe, the Cockpit says so instead of blaming #75.
+* **CI coverage:** CPython 3.11 now runs in the installer and managed install
+  matrices, and the glibc 2.28 floor job (official `manylinux_2_28` image pinned by
+  digest) proves managed installs on the documented minimum Linux.
+* **WeasyPrint 70:** PDF rendering passes a deny-all `URLFetcher` object, so the
+  fetcher stays deny-all on WeasyPrint 70.
+* **Hermetic release tests:** release test fixtures run git with global and system
+  config ignored and signing disabled, so they pass on machines with commit
+  signing enabled.
+
+* **Cockpit portability and launcher safety:** fixed `launcher.mjs` handling of
+  Windows UNC paths and Aurora/macOS symlinked install directories.
+* **Report and fetcher hardening:** enforced a deny-all `url_fetcher` in
+  WeasyPrint PDF rendering, capped `fetch_page.py` response bodies at 10 MiB,
+  and replaced binary local-browser flags with a 3-tier `--allow-local-browser`
+  policy.
+
+### Content refresh
+
+* Refreshed every cliff tier claim and source to verified 2026-12-01, next
+  review due 2026-12-31.
+* Corrected Google Demand Gen guidance: `target_content_network` is now always
+  true, and Display reach is controlled by ad group channel controls.
+* The Apple Ads Platform API v1 adapter ships in v3.0.0 and reads Apple's
+  documented Campaigns Report keys; the v5 profile is deprecated until its
+  2027-01-26 shutoff.
+* Added the LinkedIn 2026-12-15, Reddit 2027-02-08 and 2027-02-10, and Meta
+  Marketing API v25.0 (2027-02-23) deadlines.
+* Updated EU AI Act guidance: the Article 50(2) grace period ends on
+  2 December 2026, and the new Article 5 prohibitions apply from that date.
+* Removed unsupported claims: the Snap 2027-02-15 date, the Pinterest AOAA error
+  trigger, and the Microsoft UET `ad_storage` requirement (now the documented
+  CAPI `adStorageConsent` field).
+* Flagged conflicting vendor dates for the Google DSA retirement and the Meta
+  v24.0 expiry instead of picking one.
+
 ## [2.1.0] - 2026-10-16
 
 ### Added

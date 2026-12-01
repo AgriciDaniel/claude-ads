@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software in your work, please cite it using the metadata below."
 type: software
-title: "Claude Ads"
+title: "Paid Ads (Claude Ads)"
 abstract: >
   Claude-first, portable paid-media operations across Google, Meta, YouTube,
   LinkedIn, TikTok, Microsoft, Apple, Amazon, Reddit, Pinterest, Snapchat, and
@@ -16,8 +16,8 @@ authors:
 repository-code: "https://github.com/AgriciDaniel/claude-ads"
 url: "https://github.com/AgriciDaniel/claude-ads"
 license: MIT
-version: "2.1.0"
-date-released: "2026-10-16"
+version: "3.0.0"
+date-released: "2026-12-02"
 keywords:
   - paid advertising
   - google ads

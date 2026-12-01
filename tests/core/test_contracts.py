@@ -255,14 +255,17 @@ def test_all_packaged_schemas_are_valid_json_and_versioned():
 
 
 def test_every_cross_file_schema_reference_is_absolute_and_registered(repo_root: Path):
+    plugin_root = repo_root / "plugins" / "paid-ads"
     schema_roots = (
-        repo_root / "claude_ads_core/schemas/v1",
-        repo_root / "control-plane/schemas",
+        plugin_root / "claude_ads_core/schemas/v1",
+        plugin_root / "control-plane/schemas",
         repo_root / "evals/schemas",
     )
     documents = []
     registered_ids = set()
     for schema_root in schema_roots:
+        if not schema_root.is_dir():
+            continue
         for path in schema_root.glob("*.json"):
             document = json.loads(path.read_text(encoding="utf-8"))
             documents.append((path, document))
@@ -297,7 +300,7 @@ def test_audit_worker_result_fixture_has_schema_validator_parity(repo_root: Path
     payload = json.loads(fixture_path.read_text(encoding="utf-8"))
     validate_contract("audit-worker-result", payload)
 
-    schema_root = repo_root / "claude_ads_core/schemas/v1"
+    schema_root = repo_root / "plugins" / "paid-ads" / "claude_ads_core/schemas/v1"
     schemas = [json.loads(path.read_text(encoding="utf-8")) for path in schema_root.glob("*.json")]
     registry = referencing.Registry().with_resources(
         [(schema["$id"], referencing.Resource.from_contents(schema)) for schema in schemas]
@@ -338,7 +341,7 @@ def test_audit_worker_finding_schema_and_semantic_validator_reject_same_constrai
 ):
     jsonschema = pytest.importorskip("jsonschema")
     referencing = pytest.importorskip("referencing")
-    schema_root = repo_root / "claude_ads_core/schemas/v1"
+    schema_root = repo_root / "plugins" / "paid-ads" / "claude_ads_core/schemas/v1"
     schemas = [json.loads(path.read_text(encoding="utf-8")) for path in schema_root.glob("*.json")]
     registry = referencing.Registry().with_resources(
         [(schema["$id"], referencing.Resource.from_contents(schema)) for schema in schemas]
@@ -447,3 +450,125 @@ def test_report_bundle_recursively_validates_nested_contracts():
     payload["account_snapshot"]["account"]["platform"] = "unsupported"
     with pytest.raises(ContractError, match="platform"):
         validate_contract("report-bundle", payload)
+
+
+def test_account_snapshot_v2_additive_fields_validate_cleanly():
+    payload = account_snapshot()
+    payload.update(
+        impressions=12000,
+        clicks=600,
+        conversion_value=3200.0,
+        reach=9000,
+        frequency=1.33,
+        conv_1d_view=10,
+        conv_7d_click=40,
+        business_revenue=2500.0,
+        campaigns=[
+            {
+                "campaign_id": "c-1",
+                "name": "Brand Search",
+                "status": "enabled",
+                "spend": 250.5,
+                "impressions": 12000,
+                "clicks": 600,
+                "conversions": 50,
+                "conversion_value": 3200.0,
+                "bidding_strategy": "target_cpa",
+                "target_cpa": 20.0,
+                "target_roas": 4.0,
+                "search_is": 0.65,
+                "is_lost_budget": 0.25,
+                "is_lost_rank": 0.10,
+                "reach": 9000,
+                "frequency": 1.33,
+                "conv_1d_view": 10,
+                "conv_7d_click": 40,
+            }
+        ],
+        search_terms=[{"search_term": "free crm", "spend": 45.0, "clicks": 30, "conversions": 0}],
+        keywords=[{"keyword": "crm software", "is_negative": False, "scope": "ad_group", "match_type": "exact"}],
+        conversion_actions=[
+            {
+                "name": "Purchase",
+                "primary_for_goal": True,
+                "counting_type": "many_per_click",
+                "origin": "website",
+                "mutable": True,
+            }
+        ],
+    )
+    validate_contract("account-snapshot", payload)
+
+
+def test_account_snapshot_v2_rejects_invalid_keyword_polarity_and_negative_revenue():
+    bad_kw = account_snapshot()
+    bad_kw["keywords"] = [{"keyword": "free", "is_negative": "yes"}]
+    with pytest.raises(ContractError, match="is_negative must be a boolean"):
+        validate_contract("account-snapshot", bad_kw)
+
+    bad_rev = account_snapshot()
+    bad_rev["business_revenue"] = -10.0
+    with pytest.raises(ContractError, match="must be >= 0"):
+        validate_contract("account-snapshot", bad_rev)
+
+
+def test_account_snapshot_v3_extended_diagnostic_arrays_validate_and_reject_bad_types():
+    payload = account_snapshot()
+    payload.update(
+        products=[
+            {
+                "product_id": "sku-1",
+                "title": "Running Shoe",
+                "impressions": 2000,
+                "clicks": 80,
+                "spend": 120.0,
+                "conversions": 4,
+                "conversion_value": 480.0,
+                "approval_status": "approved",
+                "price_competitiveness": "-4%",
+            }
+        ],
+        pmax_channels=[
+            {
+                "campaign_id": "pm-1",
+                "campaign_name": "PMax Core",
+                "channel": "SHOPPING",
+                "spend": 500.0,
+                "impressions": 15000,
+                "clicks": 300,
+                "conversions": 20,
+                "conversion_value": 2400.0,
+                "using_product_data": True,
+                "using_video": False,
+            }
+        ],
+        creative_windows=[
+            {
+                "creative_id": "cr-1",
+                "creative_name": "UGC Hook 1",
+                "entity_id": "ent-1",
+                "spend_7d": 350.0,
+                "impressions_7d": 15000,
+                "clicks_7d": 225,
+                "conversions_7d": 10,
+                "frequency_7d": 3.5,
+                "ctr_7d": 0.015,
+                "cpa_7d": 35.0,
+                "spend_28d": 1200.0,
+                "frequency_28d": 2.1,
+                "ctr_28d": 0.022,
+                "cpa_28d": 25.0,
+            }
+        ],
+    )
+    validate_contract("account-snapshot", payload)
+
+    bad_pmax = account_snapshot()
+    bad_pmax["pmax_channels"] = [{"channel": "DISPLAY", "using_video": "yes"}]
+    with pytest.raises(ContractError, match="using_video must be a boolean"):
+        validate_contract("account-snapshot", bad_pmax)
+
+    bad_prod = account_snapshot()
+    bad_prod["products"] = [{"product_id": "sku-1", "spend": -5.0}]
+    with pytest.raises(ContractError, match="must be >= 0"):
+        validate_contract("account-snapshot", bad_prod)

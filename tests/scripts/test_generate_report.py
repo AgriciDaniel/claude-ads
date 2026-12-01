@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("reportlab")
 pytest.importorskip("matplotlib")
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "scripts"
+SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "plugins" / "paid-ads" / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import generate_report  # noqa: E402
@@ -175,3 +175,91 @@ def test_health_score_fallback_table_uses_literal_cells(rendered) -> None:
     assert f"Grade: {GRADE_ATTACK}" in literal_cells
     assert not [text for text in paragraphs if text.startswith("Fig 1:")]
     _assert_no_raw_markup(paragraphs)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "`a * b * c`",
+        "`a *b` and `c* d`",
+        "**bold *and** italic*",
+        "**bold *nested* text**",
+        "***bold italic*** and `code *star*`",
+    ],
+)
+def test_md_to_html_produces_well_formed_reportlab_markup_on_overlapping_syntax(raw: str) -> None:
+    converted = generate_report._md_to_html(raw)
+    style = generate_report._make_styles()["RBody"]
+    # ReportLab Paragraph raises a ValueError/XML parse error on overlapping tags.
+    paragraph = generate_report.Paragraph(converted, style)
+    assert paragraph is not None
+
+
+def test_build_pdf_cleans_up_temp_charts_even_when_doc_build_fails(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("CLAUDE_ADS_OUTPUT_ROOT", str(tmp_path))
+    created: list[Path] = []
+
+    def fake_chart(*_args):
+        path = tmp_path / f"temp-chart-{len(created)}.png"
+        path.write_bytes(_PNG)
+        created.append(path)
+        return str(path)
+
+    class FailingDoc:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def build(self, *_args, **_kwargs):
+            raise RuntimeError("simulated build failure")
+
+    monkeypatch.setattr(generate_report, "build_gauge_chart", fake_chart)
+    monkeypatch.setattr(generate_report, "build_platform_chart", fake_chart)
+    monkeypatch.setattr(generate_report, "build_result_distribution_chart", fake_chart)
+    monkeypatch.setattr(generate_report, "SimpleDocTemplate", FailingDoc)
+
+    with pytest.raises(RuntimeError, match="simulated build failure"):
+        generate_report.build_pdf(
+            _report(health_score=80, grade="B", platform_scores={"Google": 80}),
+            str(tmp_path / "out.pdf"),
+        )
+    assert len(created) == 3
+    assert all(not path.exists() for path in created)
+
+
+def test_generate_report_emits_deprecation_notice_and_removes_render_mermaid(
+    monkeypatch, tmp_path: Path, capsys
+) -> None:
+    assert not hasattr(generate_report, "render_mermaid")
+    md = tmp_path / "audit.md"
+    md.write_text("# Audit\n\n## Findings\n\n- Check item\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["generate_report.py", str(md), "--json"])
+    generate_report.main()
+    captured = capsys.readouterr()
+    assert "DEPRECATED" in captured.err
+    assert "claude-ads-core render" in captured.err
+
+
+def test_generate_report_redacts_secrets_and_emits_relative_locator(monkeypatch, tmp_path: Path, capsys) -> None:
+    secret_tok = "EAA1234567890abcdefghij"
+    md_text = f"# Audit\n\n## Findings\n\n- Contact user@example.com with token={secret_tok}\n"
+    converted = generate_report._md_to_html(md_text)
+    assert secret_tok not in converted
+    assert "user@example.com" not in converted
+
+    md_path = tmp_path / "audit.md"
+    md_path.write_text(md_text, encoding="utf-8")
+    monkeypatch.setenv("CLAUDE_ADS_OUTPUT_ROOT", str(tmp_path))
+    monkeypatch.setattr(sys, "argv", ["generate_report.py", str(md_path), "--json"])
+    generate_report.main()
+    json_out = capsys.readouterr().out
+    assert secret_tok not in json_out
+    assert "user@example.com" not in json_out
+
+    monkeypatch.setattr(generate_report, "build_gauge_chart", lambda *_a: None)
+    monkeypatch.setattr(generate_report, "build_platform_chart", lambda *_a: None)
+    monkeypatch.setattr(generate_report, "build_result_distribution_chart", lambda *_a: None)
+    monkeypatch.setattr(sys, "argv", ["generate_report.py", str(md_path), "--output", "out/report.pdf"])
+    generate_report.main()
+    pdf_out = capsys.readouterr().out
+    assert "PDF report generated: out/report.pdf" in pdf_out
+    assert str(tmp_path) not in pdf_out

@@ -246,3 +246,12 @@ def test_scoring_is_deterministic_across_input_order():
     expected = score_account(controls, findings, {"one": 60, "two": 40}).to_dict()
     actual = score_account(list(reversed(controls)), list(reversed(findings)), {"two": 40, "one": 60}).to_dict()
     assert actual == expected
+
+
+def test_custom_min_evidence_coverage_threshold_blocks_partial_score_inflation():
+    controls = [control(f"C-{i}", "tracking", "high") for i in range(5)]
+    findings = [finding(f"C-{i}", "pass") for i in range(3)]  # 60% coverage
+    result = score_account(controls, findings, {"tracking": 100}, min_evidence_coverage=70.0)
+    assert result.evidence_coverage == 60.0
+    assert result.status == "insufficient_evidence"
+    assert result.health_score is None

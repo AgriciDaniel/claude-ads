@@ -11,3 +11,6 @@
 
 *.md linguist-documentation=false
 *.ps1 linguist-vendored
+
+# Real export fixture: keep its BOM and CRLF line endings byte for byte
+tests/fixtures/engine_v3/st_added.csv -text

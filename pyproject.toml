@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "claude-ads-core"
-version = "2.0.0"
-description = "Deterministic contracts, validation, and scoring for Claude Ads"
+version = "3.0.0"
+description = "Deterministic ingestion, paid-media diagnostics, validation, and Tier-1 scoring for Paid Ads (Claude Ads)"
 requires-python = ">=3.11"
 dependencies = []
 
@@ -16,10 +16,11 @@ pdf = ["weasyprint>=70.0,<71.0"]
 claude-ads-core = "claude_ads_core.cli:main"
 
 [tool.setuptools.packages.find]
+where = ["plugins/paid-ads"]
 include = ["claude_ads_core*"]
 
 [tool.setuptools.package-data]
 claude_ads_core = ["schemas/v1/*.json"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["plugins/paid-ads", "."]

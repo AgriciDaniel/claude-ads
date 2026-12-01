@@ -19,6 +19,9 @@ if TYPE_CHECKING:
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE_TEST_PATHS = (
     "tests/scripts/test_installer_security.py",
+    "tests/scripts/test_installer_v3_hardening.py",
+    "tests/scripts/test_installer_v3_resilience.py",
+    "tests/scripts/test_installer_git_ref.py",
     "tests/scripts/test_privacy_outputs.py",
 )
 SELECTION_ALGORITHM = "canonical-relative-nodeid-sorted-round-robin-v1"

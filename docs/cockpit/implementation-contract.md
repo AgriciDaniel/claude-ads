@@ -27,7 +27,7 @@ Functions in claude_ads_core.cockpit:
   with comparison populated. Reject different account/platform identities.
 - action(runs_root, run_id, policy_root, operation, *, expected_fingerprint,
   input_id=None, format="markdown") -> Receipt. Only validate-input,
-  validate-run and render-report. Fingerprint is mandatory for every action.
+  validate-run, render-report and export-editor. Fingerprint is mandatory for every action.
 - create_demo(runs_root, policy_root) -> {interface_version, runs_root,
   policy_root, steps:[{run_id,title,baseline_id,tab}]}. Caller supplies a fresh
   isolated demo destination. Refuse an existing destination. Fixture-only,
@@ -63,12 +63,14 @@ An atomic publisher helper validates the index and manifest, and exposes actual
 worker/phase updates for workflow producers. UI cannot manufacture progress.
 Orchestration result chains must use canonical supersedes/subject validation.
 
-Generated reports and receipts go under cockpit/reports/<unique-id>/ and
-cockpit/receipts/<unique-id>.json within the run. Receipt and report directories
+Generated reports, draft exports and receipts go under cockpit/reports/<unique-id>/,
+cockpit/exports/<unique-id>/ and cockpit/receipts/<unique-id>.json within the run. Receipt, export and report directories
 are not inputs to the authorization fingerprint. Do not overwrite existing
 artifacts. All reads/writes reject symlink, traversal, nonregular-file and root
-escape cases. A symlink in any ancestor of a root is refused too (for example
-/home -> var/home or macOS /tmp); callers pass the fully resolved path. Readers use bounded input sizes and verify changes between read
+escape cases. OS-level ancestor symlinks above the configured base root (for example
+/home -> /var/home on Fedora Atomic or /tmp -> /private/tmp on macOS) canonicalize
+once at startup, while direct leaf symlinks and any nested symlinks inside a root
+are strictly refused. Readers use bounded input sizes and verify changes between read
 and use. Serialize per-run actions with an exclusive, recoverable local lock.
 Honor data-lifecycle deletion/retention restrictions without deleting client data.
 A lifecycle-refused run (expired, verified deletion, restricted, open incident) is
@@ -121,8 +123,15 @@ comparison (object|null).
   that, snapshot, compare and action refuse and ask the user to archive older
   receipts from cockpit/receipts and reports from cockpit/reports out of the run.
 - scoring: platform,health_score,evidence_coverage,status,profile_status.
-  Recompute using canonical registry. All current profiles remain disabled.
-- permitted_actions: subset of three operation names. Empty for unavailable work.
+  Recompute using canonical registry. In Paid Ads v3.0.0, Tier-1 Google and Meta
+  profiles are enabled (requiring >=60% evidence coverage); the ten Tier-2/3
+  profiles remain disabled, and isolated demo copies disable all twelve profiles.
+- permitted_actions: subset of validate-input, validate-run, render-report and
+  export-editor. Empty for unavailable work.
+- operator_insights (optional, present when run inputs carry wasted-spend or MER
+  data): top_wasted_spend (search-term bleed, zombie/bleeder SKUs, fatigued
+  creatives) and mer_summary (spend, platform revenue, business revenue, blended
+  MER, attribution overclaim flag). All strings are display-redacted.
 - comparison: baseline_run_id,comparable (bool),differences (string array),
   findings [{platform,control_id,change,baseline_status,current_status}].
   change: new_failure|new_finding|newly_unknown|not_retested|status_changed|unchanged.
@@ -139,15 +148,15 @@ repository semantics. Do not parse free-text evidence as a file path or command.
 schema_version="1.0.0", artifact_type="cockpit-action-receipt", action_id,
 run_id, operation, started_at, finished_at, outcome (succeeded|failed|blocked),
 input_fingerprint, policy_fingerprint, outputs [{path,sha256,size}], diagnostics
-(string array). Strict validation, no client bodies or absolute paths. A failed
+(string array), plus optional review_status="draft_for_human_review" for
+export-editor receipts. Strict validation, no client bodies or absolute paths. A failed
 render/check records the failure; receipts never imply advertising truth.
 
 ## Companion binding and behavior
 
-Plugin id ads-cockpit (host rejects new third-party claude- prefixes), display title Claude Ads Cockpit, version 0.1.0. /ads-cockpit has open <id>, demo,
+Plugin id ads-cockpit (host rejects third-party claude- prefixes), display title Claude Ads Cockpit, version 0.2.0. /ads-cockpit has open <id>, demo,
 hide, doctor. No arguments opens chooser. Config binds an explicit trusted core
-root and Python executable (no PATH search), and optional runs root. Use the
-source checkout or verified standalone layout; a compatibility probe must pass
+root (`plugins/paid-ads/` in source checkout or verified standalone layout) and Python executable (no PATH search), and optional runs root. Packaging helper lives at `tools/package_cockpit.py`. A compatibility probe must pass
 before client reads. Core invocation uses fixed argument arrays and a fixed
 isolated Python launcher. UI views use cached state only. Five tabs: Run,
 Evidence, Inputs, Compare, Reports. Nonvisual replies contain safe status only.

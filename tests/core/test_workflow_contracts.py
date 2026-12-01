@@ -321,3 +321,35 @@ def test_artifact_gate_rejects_cross_run_or_role_mismatch(workflow_fixtures):
             run, [task], [result], gate_id="bad-gate", stage="planning",
             required_task_ids=["build-plan"], evaluated_at="2026-07-11T10:12:00Z",
         )
+
+
+def test_bug13_store_allows_os_ancestor_symlink_atomic_write_and_cross_run_task_id(tmp_path, workflow_fixtures):
+    # Simulate an OS-level ancestor symlink like /home -> /var/home or /tmp -> /private/tmp
+    real_base = tmp_path / "var_home"
+    (real_base / "workspace").mkdir(parents=True)
+    alias_base = tmp_path / "home"
+    alias_base.symlink_to(real_base, target_is_directory=True)
+
+    store_root = alias_base / "workspace" / "orchestration"
+    store = OrchestrationStore(store_root)
+    run1 = copy.deepcopy(workflow_fixtures["orchestration-run"])
+    res1 = copy.deepcopy(workflow_fixtures["orchestration-result"])
+    written = store.write("run", run1)
+    assert written.stat().st_mode & 0o777 == 0o600
+    assert not list((store.root / "runs").glob("*.tmp"))
+    store.write("result", res1)
+
+    # Reusing the same task_id in a different run_id must succeed without supersedes
+    res2 = copy.deepcopy(res1)
+    res2["run_id"] = "run-other-2026"
+    res2["result_id"] = "build-plan-result-other-run"
+    written_res2 = store.write("result", res2)
+    assert written_res2.stat().st_mode & 0o777 == 0o600
+    assert store.read("result", res2["result_id"])["run_id"] == "run-other-2026"
+
+    # Symlinks created beneath the store root are still rejected
+    evil_target = tmp_path / "outside"
+    evil_target.mkdir()
+    (store.root / "gates").symlink_to(evil_target, target_is_directory=True)
+    with pytest.raises(OrchestrationError, match="contains a symlink"):
+        store.write("gate", workflow_fixtures["orchestration-gate"])

@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0.0",
+  "version": "3.0.0",
+  "evaluated_at": "2026-11-27",
+  "current": "domain-integrated",
+  "levels": [
+    {
+      "id": "inventory-baselined",
+      "ordinal": 1,
+      "requirements": [
+        "Current skills, agents, scripts, tests, commands, and security boundaries are inventoried.",
+        "Product boundaries and v3 public plugin contracts are explicit."
+      ],
+      "satisfied": true,
+      "evidence": [
+        "control-plane/PRODUCT_BOUNDARIES.md",
+        "control-plane/manifests/capability-manifest.json",
+        "control-plane/manifests/product-manifest.json"
+      ]
+    },
+    {
+      "id": "source-grounded",
+      "ordinal": 2,
+      "requirements": [
+        "All load-bearing platform, policy, API, regulation, specification, and benchmark claims have current dated sources.",
+        "Claim coverage, confidence, contradictions, licenses, and tiered refresh windows pass audit."
+      ],
+      "satisfied": true,
+      "evidence": [
+        "control-plane/manifests/source-ledger.json",
+        "control-plane/manifests/claim-ledger.json",
+        "tests/audit/test_source_grounding.py",
+        "tests/references/test_cross_platform_references.py"
+      ]
+    },
+    {
+      "id": "domain-integrated",
+      "ordinal": 3,
+      "requirements": [
+        "All twelve platform contracts have normalized ingestion, findings, reports, fixtures, and tests.",
+        "Capability status matches executable behavior and adapter evidence.",
+        "Every catalog check has a typed runtime disposition; account-health scoring stays disabled until an approved source, severity, input, weight, and regression profile exists."
+      ],
+      "satisfied": true,
+      "evidence": [
+        "claude_ads_core/adapters/csv_export.py",
+        "claude_ads_core/adapters/native_export.py",
+        "claude_ads_core/adapters/mappings_v1.py",
+        "claude_ads_core/control_registry.py",
+        "control-plane/manifests/capability-manifest.json",
+        "control-plane/manifests/control-registry.json",
+        "control-plane/manifests/scoring-profiles.json",
+        "tests/fixtures/exports/",
+        "tests/fixtures/native_exports/",
+        "tests/core/test_adapters.py",
+        "tests/core/test_native_exports.py",
+        "tests/core/test_control_registry.py",
+        "tests/core/test_platform_report_contracts.py"
+      ]
+    },
+    {
+      "id": "eval-verified",
+      "ordinal": 4,
+      "requirements": [
+        "Deterministic, routing, safety, replay, rendering, and behavioral evaluations meet release thresholds.",
+        "A fresh-context verifier confirms completion claims from artifacts."
+      ],
+      "satisfied": false,
+      "evidence": [
+        "evals/v2-behavior-evals.json",
+        "tools/eval_release_smoke.py"
+      ]
+    },
+    {
+      "id": "release-ready",
+      "ordinal": 5,
+      "requirements": [
+        "All release requirements pass locally and in required remote CI.",
+        "Packaging, installation, security, privacy, licensing, and reproducibility gates pass with no critical blocker."
+      ],
+      "satisfied": false,
+      "evidence": []
+    }
+  ],
+  "automatic_demotion": [
+    "A load-bearing claim loses verified status without remediation.",
+    "A critical security, privacy, or licensing finding opens.",
+    "A declared capability loses implementation, fixture, or test evidence.",
+    "A required deterministic, routing, safety, or behavioral evaluation regresses.",
+    "Required remote CI is skipped, unavailable, or failing."
+  ],
+  "blockers": [
+    "Ten Tier 2/3 platform scoring profiles remain deliberately disabled until approved source-grounded control-severity and category-weight profiles exist; Google and Meta Tier 1 scoring profiles are enabled.",
+    "The v3.0.0 release commit must pass the complete local and remote CI test, security, privacy, and packaging gates before tagging."
+  ]
+}

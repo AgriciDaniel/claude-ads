@@ -1,0 +1,3 @@
+Reporting starts,Reporting ends,Campaign name,Amount spent (USD),Impressions,Link clicks,Results,Result indicator,Cost per results
+2026-11-01,2026-11-30,Traffic,500.00,100000,5000,5000,actions:link_click,0.10
+2026-11-01,2026-11-30,Sales,1500.00,60000,900,3,actions:offsite_conversion.fb_pixel_purchase,500.00

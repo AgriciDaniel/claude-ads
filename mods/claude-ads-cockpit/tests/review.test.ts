@@ -262,7 +262,7 @@ test('absolute paths follow the platform', () => {
   for (const bad of ['C:/Python/python.exe', 'C:\\Python\\python.exe', '\\\\server\\share\\python', '//server/share/python', 'relative/python', 'python3', '', '/', '/a/../b', '/a/./b', '/bad\npath', '/back\\slash']) expect(absolutePath(bad, 'linux')).toBe(false);
   for (const good of ['/usr/bin/python3', '/opt/ads core/python']) expect(absolutePath(good, 'linux')).toBe(true);
   for (const good of ['C:/Python/python.exe', 'C:\\Python\\python.exe', '/rooted/path']) expect(absolutePath(good, 'win32')).toBe(true);
-  for (const bad of ['relative\\python', 'python.exe', 'C:python.exe', 'C:\\a\\..\\b', '']) expect(absolutePath(bad, 'win32')).toBe(false);
+  for (const bad of ['relative\\python', 'python.exe', 'C:python.exe', 'C:\\a\\..\\b', '', '//server/share/python', '\\\\server\\share\\python', '/\\server\\share']) expect(absolutePath(bad, 'win32')).toBe(false);
   if (globalThis.process?.platform !== 'win32') {
     expect(() => binding({ ...CONFIG, pythonExecutable: 'C:/Python/python.exe' })).toThrow(MESSAGES.setup);
     expect(() => binding({ ...CONFIG, coreRoot: '\\\\server\\share\\core' })).toThrow(MESSAGES.setup);

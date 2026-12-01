@@ -1,20 +1,18 @@
-# Claude Ads - Python Dependencies
+# Paid Ads (Claude Ads) - Python Runtime Dependencies
 # Bounded version pinning with security-conscious minimums
-# Last updated: October 7, 2026
+# Last updated: November 27, 2026
 
 # Core dependencies (landing page analysis, brand screenshots)
-requests>=2.32.4,<3.0.0           # CVE-2024-47081, CVE-2024-35195 fixes
-playwright>=1.56.0,<2.0.0         # CVE-2025-59288 fix (macOS); used by ads-dna screenshots
-urllib3>=2.8.0,<3.0.0             # 2026 proxy and chunked-stream security fixes
-cryptography>=48.0.1,<49.0.0      # GHSA-537c-gmf6-5ccf fix; Ed25519 release/egress verification
+requests>=2.32.4,<3.0.0           # HTTP client for landing and image helpers
+playwright>=1.56.0,<2.0.0         # Browser automation for opt-in landing/brand screenshots
+urllib3>=2.8.0,<3.0.0             # Proxy and chunked-stream security fixes
+cryptography>=50.0.0,<51.0.0      # Ed25519 verification; resolves PYSEC-2026-3552/3553/3554
 
-# Image validation (used by format-adapter agent)
-Pillow>=12.3.0,<13.0.0            # 2026 PDF, EPS, and bitmap-font security fixes
+# Image validation and processing
+Pillow>=13.0.0,<14.0.0            # Resolves 12.x security advisories
 
-# PDF report generation (canonical JSON renderer plus retained legacy helper)
-weasyprint>=70.0,<71.0            # 2026 EPS and URL-fetch security fixes
-reportlab>=4.0,<5.0.0             # PDF layout and rendering
-matplotlib>=3.8.0,<4.0.0          # Health score gauge and platform bar charts
+# Canonical PDF report generation (claude_ads_core.reporting)
+weasyprint>=70.0,<71.0            # HTML/CSS to PDF with fail-closed url_fetcher
 
 # Image generation has no preferred/default provider or model. Operators must
 # explicitly configure an eligible provider capability outside this base lock.

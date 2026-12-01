@@ -1,0 +1,3 @@
+Search term,Campaign,Ad group,Cost,Clicks,Impr.,Conversions
+@home delivery,Brand,AG1,$5.00,2,10,0
+=cmd|calc,Brand,AG1,$5.00,2,10,0

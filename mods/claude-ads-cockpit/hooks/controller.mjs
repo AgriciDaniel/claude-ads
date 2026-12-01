@@ -26,7 +26,14 @@ export function createController(adapter) {
   let refreshBusy = false;
   let actionBusy = false;
   let pendingWork = false;
+  let activeDemoRunsRoot = null;
   let publishQueue = Promise.resolve();
+  const cleanupDemo = async (target = activeDemoRunsRoot) => {
+    if (target && target === activeDemoRunsRoot) activeDemoRunsRoot = null;
+    if (target && typeof adapter.cleanupDemo === 'function') {
+      try { await adapter.cleanupDemo(target); } catch { /* best-effort isolated temp cleanup */ }
+    }
+  };
   const publish = () => {
     const view = JSON.parse(JSON.stringify(state));
     publishQueue = publishQueue.then(() => adapter.publish(view));
@@ -79,6 +86,8 @@ export function createController(adapter) {
   }
   async function chooser() {
     stop(); pendingWork = false; const ticket = ++epoch;
+    await cleanupDemo();
+    if (epoch !== ticket) return;
     state = { ...emptyView(), visible: true, busy: true };
     await publish();
     if (!generation(ticket)) return;
@@ -152,21 +161,29 @@ export function createController(adapter) {
   }
   async function demo() {
     stop(); pendingWork = false; const ticket = ++epoch;
+    await cleanupDemo();
+    if (epoch !== ticket) return;
     state = { ...emptyView(), visible: true, busy: true }; await publish();
     if (!generation(ticket)) return;
+    let preparedRoot = null;
     try {
       await probe({});
       if (!generation(ticket)) return;
       const destination = preparedDemoWire(await adapter.call('prepare-demo', {}), adapter.protectedRoots || []);
-      if (!generation(ticket)) return;
+      preparedRoot = destination.runs_root;
+      if (!generation(ticket)) { await cleanupDemo(preparedRoot); return; }
+      activeDemoRunsRoot = preparedRoot;
       const setup = demoWire(await adapter.call('demo', { runsRoot: destination.runs_root, policyRoot: destination.policy_root }));
-      if (!generation(ticket)) return;
+      if (!generation(ticket)) { await cleanupDemo(preparedRoot); return; }
       if (setup.runs_root !== destination.runs_root || setup.policy_root !== destination.policy_root) throw new Error('Engine response has a mismatched demo destination.');
       const demo = { runsRoot: setup.runs_root, policyRoot: setup.policy_root, steps: setup.steps, index: 0 };
       state = { ...state, demo, busy: false };
       const first = demo.steps[0];
       await select(first.run_id, first.tab, first.baseline_id || '', ticket);
-    } catch (e) { if (generation(ticket)) { state = { ...state, busy: false, error: diagnose(e) }; await publish(); } }
+    } catch (e) {
+      if (preparedRoot) await cleanupDemo(preparedRoot);
+      if (generation(ticket)) { state = { ...state, busy: false, error: diagnose(e) }; await publish(); }
+    }
   }
   async function step(delta) {
     if (!state.demo || state.busy || actionBusy) return;
@@ -174,7 +191,7 @@ export function createController(adapter) {
     state = { ...state, demo: { ...state.demo, index } };
     const item = state.demo.steps[index]; await select(item.run_id, item.tab, item.baseline_id || '');
   }
-  async function hide() { stop(); pendingWork = false; epoch++; state = emptyView(); await publish(); }
+  async function hide() { stop(); pendingWork = false; epoch++; state = emptyView(); await cleanupDemo(); await publish(); }
   async function tab(value) { if (state.visible && TABS.includes(value)) { state = { ...state, tab: value, page: 0 }; await publish(); } }
   async function details() { if (state.visible && state.selected) { state = { ...state, details: !state.details, page: 0 }; await publish(); } }
   // Paging and filtering only change what is drawn from the cached snapshot. No process runs.
@@ -207,5 +224,5 @@ export function createController(adapter) {
     try { const result = doctorWire(await adapter.call('doctor', roots())); if (epoch === ticket) { state = { ...state, doctor: result, error: result.status === 'ok' ? null : 'Engine policy is blocked.' }; await publish(); } return result.status; }
     catch (e) { if (epoch === ticket) { state = { ...state, error: diagnose(e) }; await publish(); } return 'unavailable'; }
   }
-  return { chooser, select, open: runId => { state = emptyView(); return select(runId); }, version: () => epoch, refresh, refreshIfPending, action, demo, step, hide, tab, details, page, filter, clearContext, navigate, baseline, doctor, reset: () => state.demo ? step(-state.demo.index) : chooser(), view: () => state, dispose: hide };
+  return { chooser, select, open: runId => { state = emptyView(); void cleanupDemo(); return select(runId); }, version: () => epoch, refresh, refreshIfPending, action, demo, step, hide, tab, details, page, filter, clearContext, navigate, baseline, doctor, reset: () => state.demo ? step(-state.demo.index) : chooser(), view: () => state, dispose: hide };
 }

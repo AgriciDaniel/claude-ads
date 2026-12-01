@@ -104,7 +104,7 @@ platforms:
       - G-PM5
       - G-PM6
       - G-WS1
-      # v1.8.0 — Google Marketing Live 2026 (May 20, 2026)
+      # v1.8.0: Google Marketing Live 2026 (May 20, 2026)
       - G81
       - G82
       - G83
@@ -180,7 +180,7 @@ platforms:
       - M-ST1
       - M-ST2
       - M-TH1
-      # v1.8.0 — MCP + March 3 attribution rebuild + Q1 2026 AI-stack + ARM
+      # v1.8.0: MCP + March 3 attribution rebuild + Q1 2026 AI-stack + ARM
       - M51
       - M52
       - M53
@@ -237,7 +237,7 @@ platforms:
       - L25
       - L-CRM1
       - L-EU1
-      # v1.8.0 — Off-Platform Event Ads + Campaign Manager rename + agency cert
+      # v1.8.0: Off-Platform Event Ads + Campaign Manager rename + agency cert
       - L28
       - L29
       - L30
@@ -292,7 +292,7 @@ platforms:
       - T-EA1
       - T-GM1
       - T-SR1
-      # v1.8.0 — TikTok World 2026 (May 13-15, 2026)
+      # v1.8.0: TikTok World 2026 (May 13-15, 2026)
       - T29
       - T30
       - T31
@@ -342,7 +342,7 @@ platforms:
       - MS-CT1
       - MS-SI1
       - MS-VD1
-      # v1.8.0 — AI Max for Search + Activate 2026
+      # v1.8.0: AI Max for Search + Activate 2026
       - MS25
       - MS26
       - MS27

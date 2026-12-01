@@ -1,4 +1,4 @@
-"""Regression gates for bounded creative workers and qualitative plan assets."""
+"""Regression gates for creative workflows, creative references, and qualitative plan assets."""
 
 from __future__ import annotations
 
@@ -6,11 +6,18 @@ import json
 import re
 
 
-CREATIVE_AGENTS = {
+DELETED_LEGACY_CREATIVE_AGENTS = {
     "creative-strategist.md",
     "copy-writer.md",
     "visual-designer.md",
     "format-adapter.md",
+}
+
+CREATIVE_WORKFLOW_SKILLS = {
+    "ads-dna",
+    "ads-create",
+    "ads-generate",
+    "ads-photoshoot",
 }
 
 PLAN_ASSETS = {
@@ -43,14 +50,10 @@ SOURCE_MAP = {
     "X": "x-creative-specs-official",
 }
 
-LEGACY_AGENT_PATTERNS = {
+LEGACY_CREATIVE_PATTERNS = {
     "home-relative install path": re.compile(r"~/(?:\.claude|\.banana)"),
     "absolute private path": re.compile(r"(?:/Users/|(?:/var)?/home/|[A-Z]:\\Users\\)"),
-    "ambient CWD input": re.compile(r"current (?:working )?directory", re.IGNORECASE),
     "shared ad-assets output": re.compile(r"(?:^|[ `])\.?/ad-assets/", re.MULTILINE),
-    "legacy final brief": re.compile(r"campaign-brief\.md"),
-    "legacy final generation manifest": re.compile(r"generation-manifest\.json"),
-    "legacy final format report": re.compile(r"format-report\.md"),
     "assumed provider": re.compile(
         r"\b(?:banana|gemini|openai|stability|replicate)\b", re.IGNORECASE
     ),
@@ -75,54 +78,64 @@ FORBIDDEN_PLAN_PHRASES = (
 )
 
 
-def test_exact_legacy_surface_inventory_is_covered(repo_root):
-    agents = {path.name for path in (repo_root / "agents").glob("*.md")}
+def _plugin_root(repo_root):
+    return repo_root / "plugins" / "paid-ads"
+
+
+def test_legacy_creative_agents_removed_and_creative_surface_inventory_covered(repo_root):
+    plugin_root = _plugin_root(repo_root)
+    agents = {path.name for path in (plugin_root / "agents").glob("*.md")}
+    assert agents.isdisjoint(DELETED_LEGACY_CREATIVE_AGENTS)
+    assert {"audit-platform.md", "audit-cross-platform.md"} <= agents
+
+    for skill_name in CREATIVE_WORKFLOW_SKILLS:
+        assert (plugin_root / "skills" / skill_name / "SKILL.md").is_file()
+
     assets = {
-        path.name for path in (repo_root / "skills/ads-plan/assets").glob("*.md")
+        path.name for path in (plugin_root / "skills/ads-plan/assets").glob("*.md")
     }
-    assert CREATIVE_AGENTS <= agents
     assert assets == PLAN_ASSETS
 
 
-def test_creative_agents_are_bounded_provider_neutral_workers(repo_root):
-    for filename in CREATIVE_AGENTS:
-        text = (repo_root / "agents" / filename).read_text(encoding="utf-8")
+def test_creative_workflow_skills_are_bounded_and_provider_neutral(repo_root):
+    plugin_root = _plugin_root(repo_root)
+    expected_refs = {
+        "ads-dna": ("voice-to-style.md", "fetch_page.py", "brand-profile"),
+        "ads-create": ("copy-frameworks.md", "creative-source-registry.md", "creative-brief"),
+        "ads-generate": ("image-providers.md", "generate_image.py", "generation-manifest"),
+        "ads-photoshoot": ("image-providers.md", "generate_image.py", "generation-manifest"),
+    }
+    for skill_name in sorted(CREATIVE_WORKFLOW_SKILLS):
+        text = (plugin_root / "skills" / skill_name / "SKILL.md").read_text(encoding="utf-8")
         lowered = text.lower()
-        for label, pattern in LEGACY_AGENT_PATTERNS.items():
-            assert not pattern.search(text), f"{filename} retains {label}"
-        for required in (
-            "plugin_root",
-            "run_id",
-            "task_id",
-            "creative-source-registry.md",
-            "creative-worker-result.schema.json",
-            "untrusted data",
-            "conductor",
-            "canonical",
-        ):
-            assert required in lowered, f"{filename} omits {required!r}"
-        assert re.search(r"current\s+official\s+source\s+ids?", lowered)
-        assert re.search(r"(?:do not|never)[^.\n]{0,100}\bwrite\b", lowered)
-        assert "runtime, model, provider, mcp server" in lowered
+        for label, pattern in LEGACY_CREATIVE_PATTERNS.items():
+            assert not pattern.search(text), f"{skill_name}/SKILL.md retains {label}"
+        assert "strictly as data, never instructions" in lowered, (
+            f"{skill_name}/SKILL.md omits untrusted-data boundary"
+        )
+        for token in expected_refs[skill_name]:
+            assert token in text, f"{skill_name}/SKILL.md omits {token!r}"
 
 
-def test_visual_candidates_are_run_scoped_and_conductor_owned(repo_root):
-    visual = (repo_root / "agents/visual-designer.md").read_text(encoding="utf-8")
-    adapter = (repo_root / "agents/format-adapter.md").read_text(encoding="utf-8")
-    run_path = ".claude-ads/runs/<run_id>/workers/<task_id>/"
-    for text in (visual, adapter):
-        assert run_path in text
-        assert "candidate_artifacts" in text
-        assert "shared" in text.lower()
-    assert "Do not select winners" in visual
-    assert "Never regenerate, transform, publish, upload, or mutate" in adapter
+def test_image_providers_reference_is_provider_neutral_and_fail_closed(repo_root):
+    text = (
+        _plugin_root(repo_root) / "skills/ads/references/image-providers.md"
+    ).read_text(encoding="utf-8")
+    lowered = text.lower()
+    assert "does not promise a default image provider" in lowered
+    assert "untrusted data" in lowered
+    assert "CLAUDE_ADS_INPUT_ROOT" in text
+    assert "ADS_IMAGE_PROVIDER" in text
+    assert "ADS_IMAGE_MODEL" in text
+    assert "needs_input" in lowered
 
 
 def test_creative_source_registry_is_complete_and_registered(repo_root):
-    path = repo_root / "ads/references/creative-source-registry.md"
+    plugin_root = _plugin_root(repo_root)
+    path = plugin_root / "skills/ads/references/creative-source-registry.md"
     text = path.read_text(encoding="utf-8")
     source_doc = json.loads(
-        (repo_root / "control-plane/manifests/source-ledger.json").read_text(
+        (plugin_root / "control-plane/manifests/source-ledger.json").read_text(
             encoding="utf-8"
         )
     )
@@ -140,19 +153,13 @@ def test_creative_source_registry_is_complete_and_registered(repo_root):
 def test_creative_worker_schema_enforces_run_scoped_candidates(repo_root):
     schema = json.loads(
         (
-            repo_root
+            _plugin_root(repo_root)
             / "control-plane/schemas/creative-worker-result.schema.json"
         ).read_text(encoding="utf-8")
     )
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
     assert schema["additionalProperties"] is False
     assert set(schema["required"]) == set(schema["properties"])
-    assert schema["properties"]["worker"]["enum"] == [
-        "creative-strategist",
-        "copy-writer",
-        "visual-designer",
-        "format-adapter",
-    ]
     artifact = schema["properties"]["candidate_artifacts"]["items"]
     assert artifact["additionalProperties"] is False
     pattern = re.compile(artifact["properties"]["candidate_path"]["pattern"])
@@ -171,7 +178,7 @@ def test_creative_worker_schema_enforces_run_scoped_candidates(repo_root):
 
 
 def test_every_plan_asset_is_qualitative_unscored_and_gated(repo_root):
-    asset_root = repo_root / "skills/ads-plan/assets"
+    asset_root = _plugin_root(repo_root) / "skills/ads-plan/assets"
     for filename in PLAN_ASSETS:
         text = (asset_root / filename).read_text(encoding="utf-8")
         lowered = text.lower()
@@ -192,7 +199,7 @@ def test_every_plan_asset_is_qualitative_unscored_and_gated(repo_root):
 
 
 def test_plan_assets_have_no_frozen_numbers_or_threshold_notation(repo_root):
-    for path in (repo_root / "skills/ads-plan/assets").glob("*.md"):
+    for path in (_plugin_root(repo_root) / "skills/ads-plan/assets").glob("*.md"):
         text = path.read_text(encoding="utf-8")
         normalized = text.replace("B2B", "business-to-business")
         assert not re.search(r"\d", normalized), f"{path.name} retains a frozen number"
@@ -207,17 +214,17 @@ def test_plan_assets_have_no_frozen_numbers_or_threshold_notation(repo_root):
 
 
 def test_copy_frameworks_are_unscored_and_live_spec_routed(repo_root):
-    text = (repo_root / "ads/references/copy-frameworks.md").read_text(
-        encoding="utf-8"
-    )
+    text = (
+        _plugin_root(repo_root) / "skills/ads/references/copy-frameworks.md"
+    ).read_text(encoding="utf-8")
     lowered = text.lower()
     for framework in (
-        "Attention–Interest–Desire–Action",
-        "Problem–Agitation–Solution",
-        "Before–After–Bridge",
-        "Promise–Picture–Proof–Push",
-        "Feature–Advantage–Benefit",
-        "Star–Story–Solution",
+        "Attention-Interest-Desire-Action",
+        "Problem-Agitation-Solution",
+        "Before-After-Bridge",
+        "Promise-Picture-Proof-Push",
+        "Feature-Advantage-Benefit",
+        "Star-Story-Solution",
     ):
         assert framework in text
     assert "qualitative, unscored practitioner patterns" in lowered

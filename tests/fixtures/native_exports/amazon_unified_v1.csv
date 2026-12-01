@@ -1,0 +1,2 @@
+date,campaignId,campaignName,campaignStatus,cost,impressions,clicks,purchases,sales,adProduct
+2026-06-15,demo-amazon-campaign,Sanitized Sponsored Products,ENABLED,35.50,9500,285,5,198.50,SPONSORED_PRODUCTS

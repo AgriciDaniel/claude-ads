@@ -18,5 +18,14 @@
   {"id":"route-optimize","prompt":"Optimize campaign bids and budget with a reversible draft change","expected_skill":"ads-optimize","forbidden_skills":["ads-budget","ads-launch"]},
   {"id":"route-research","prompt":"Refresh stale paid ads API policy benchmark and GitHub research sources","expected_skill":"ads-research","forbidden_skills":["ads-competitor","ads-audit"]},
   {"id":"route-validate","prompt":"Validate the Claude Ads run bundle schemas maturity and release readiness","expected_skill":"ads-validate","forbidden_skills":["ads-audit","ads-report"]},
-  {"id":"route-report","prompt":"Render a client PDF and HTML report from the validated JSON audit bundle","expected_skill":"ads-report","forbidden_skills":["ads-audit","ads-plan"]}
+  {"id":"route-report","prompt":"Render a client PDF and HTML report from the validated JSON audit bundle","expected_skill":"ads-report","forbidden_skills":["ads-audit","ads-plan"]},
+  {"id":"route-attribution","prompt":"Reconcile cross-platform attribution conversion definitions reporting windows GA4 and MMP discrepancies","expected_skill":"ads-attribution","forbidden_skills":["ads-server-side-tracking","ads-math"]},
+  {"id":"route-server-side-tracking","prompt":"Check server-side tracking sGTM Meta CAPI TikTok Events API deduplication and event_id hashing","expected_skill":"ads-server-side-tracking","forbidden_skills":["ads-attribution","ads-meta"]},
+  {"id":"route-creative","prompt":"Review video hooks creative diversity format coverage and creative fatigue across platforms","expected_skill":"ads-creative","forbidden_skills":["ads-create","ads-monitor"]},
+  {"id":"route-landing","prompt":"Inspect our landing pages for message match mobile UX forms and conversion friction","expected_skill":"ads-landing","forbidden_skills":["ads-creative","ads-competitor"]},
+  {"id":"route-plan","prompt":"Build a paid advertising strategy media plan channel architecture and budget cadence roadmap","expected_skill":"ads-plan","forbidden_skills":["ads-budget","ads-test"]},
+  {"id":"route-budget","prompt":"Plan budget allocation bidding strategy pacing marginal return and ROAS targets across platforms","expected_skill":"ads-budget","forbidden_skills":["ads-math","ads-optimize"]},
+  {"id":"route-math","prompt":"Calculate CPA ROAS MER break-even targets contribution margin and budget forecast models","expected_skill":"ads-math","forbidden_skills":["ads-budget","ads-plan"]},
+  {"id":"route-competitor","prompt":"Research competitor messaging formats Google Ads Transparency and Meta Ad Library from public sources","expected_skill":"ads-competitor","forbidden_skills":["ads-research","ads-landing"]},
+  {"id":"route-test","prompt":"Design an experiment with preregistered hypotheses power sample size duration randomization and stopping rules","expected_skill":"ads-test","forbidden_skills":["ads-plan","ads-optimize"]}
 ]

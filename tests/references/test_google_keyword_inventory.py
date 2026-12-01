@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 
 GOOGLE_KEYWORD_SURFACES = (
-    "agents/audit-google.md",
-    "skills/ads-google/SKILL.md",
-    "ads/references/google-audit.md",
+    "plugins/paid-ads/agents/audit-platform.md",
+    "plugins/paid-ads/skills/ads-google/SKILL.md",
+    "plugins/paid-ads/skills/ads/references/google-audit.md",
 )
 
 
-def _case(repo_root):
+def _case(repo_root: Path):
     return json.loads(
         (
             repo_root
@@ -28,7 +29,9 @@ def test_google_keyword_surfaces_route_to_inventory_rules(repo_root):
 
 
 def test_inventory_rules_split_positive_and_scoped_negative_criteria(repo_root):
-    notes = (repo_root / "ads/references/gaql-notes.md").read_text(encoding="utf-8")
+    notes = (
+        repo_root / "plugins/paid-ads/skills/ads/references/gaql-notes.md"
+    ).read_text(encoding="utf-8")
     for fragment in (
         "ad_group_criterion.type = 'KEYWORD'",
         "ad_group_criterion.negative = FALSE",
@@ -40,6 +43,10 @@ def test_inventory_rules_split_positive_and_scoped_negative_criteria(repo_root):
         "negative phrase:",
         "negative broad:",
         "### Plausibility guards",
+        "customer.enablement_setting",
+        "customer.effective_enablement_setting",
+        "segments.ad_network_type",
+        "campaign.ai_max_setting.enable_ai_max",
     ):
         assert fragment in notes
 

@@ -105,14 +105,25 @@ def test_every_platform_produces_a_schema_valid_unscored_finding_and_report(
     assert control_id in html
     assert "Insufficient evidence" in markdown
     assert "must not be presented as a complete audit" in markdown
-    assert control["severity"] == "informational"
-    assert control["scoring_behavior"] == "watchlist"
-    assert scoring == {
-        "health_score": None,
-        "evidence_coverage": 0.0,
-        "status": "insufficient_evidence",
-        "categories": [],
-    }
+    if platform in TIER1_SCORED_PLATFORMS:
+        assert control["severity"] in SCORED_SEVERITIES
+        assert control["scoring_behavior"] == "health"
+        assert scoring["health_score"] is None
+        assert scoring["evidence_coverage"] == 0.0
+        assert scoring["status"] == "insufficient_evidence"
+    else:
+        assert control["severity"] == "informational"
+        assert control["scoring_behavior"] == "watchlist"
+        assert scoring == {
+            "health_score": None,
+            "evidence_coverage": 0.0,
+            "status": "insufficient_evidence",
+            "categories": [],
+        }
+
+
+TIER1_SCORED_PLATFORMS = {"google", "meta"}
+SCORED_SEVERITIES = {"critical", "high", "medium", "low"}
 
 
 def test_platform_report_cases_cover_exact_product_manifest_platforms():

@@ -1,0 +1,180 @@
+name: Freshness Canary
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: freshness-canary
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Weekly freshness and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      should_notify: ${{ steps.prepare_report.outputs.should_notify }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Audit Python dependencies
+        id: dep_audit
+        shell: bash
+        run: |
+          python -m venv .pip-audit-venv
+          .pip-audit-venv/bin/python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-pip-audit.lock
+          set +e
+          .pip-audit-venv/bin/python tools/audit_dependencies.py > /tmp/dep-audit.log 2>&1
+          rc=$?
+          set -e
+          cat /tmp/dep-audit.log
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+
+      - name: Check source and claim ledgers for overdue refreshes and imminent sunsets
+        id: ledger_check
+        shell: bash
+        run: |
+          python - <<'PY'
+          from datetime import date, datetime, timedelta, timezone
+          import json
+          import os
+          from pathlib import Path
+
+          today = datetime.now(timezone.utc).date()
+          sunset_horizon = today + timedelta(days=30)
+          manifests = Path("plugins/paid-ads/control-plane/manifests")
+
+          overdue = []
+          imminent_sunsets = []
+
+          for kind, filename, key in (
+              ("source", "source-ledger.json", "sources"),
+              ("claim", "claim-ledger.json", "claims"),
+          ):
+              doc = json.loads((manifests / filename).read_text(encoding="utf-8"))
+              for entry in doc.get(key, []):
+                  entry_id = entry.get("id", "<unknown>")
+                  tier = entry.get("freshness_tier", "unspecified")
+                  refresh_raw = entry.get("refresh_due")
+                  if refresh_raw:
+                      refresh_due = date.fromisoformat(str(refresh_raw))
+                      if refresh_due < today:
+                          overdue.append((tier, kind, entry_id, refresh_due.isoformat()))
+                  sunset_raw = entry.get("sunset_date")
+                  if sunset_raw:
+                      sunset_date = date.fromisoformat(str(sunset_raw))
+                      if sunset_date <= sunset_horizon:
+                          imminent_sunsets.append((tier, kind, entry_id, sunset_date.isoformat()))
+
+          lines = [
+              f"# Freshness Canary Report ({today.isoformat()})",
+              "",
+              f"- Overdue entries (`refresh_due < {today.isoformat()}`): **{len(overdue)}**",
+              f"- Imminent or passed sunsets (`sunset_date <= {sunset_horizon.isoformat()}`): **{len(imminent_sunsets)}**",
+              "",
+          ]
+          if overdue:
+              lines.append("## Overdue ledger entries")
+              for tier, kind, entry_id, due in sorted(overdue):
+                  lines.append(f"- `{tier}` | {kind} `{entry_id}` (refresh_due: `{due}`)")
+              lines.append("")
+          if imminent_sunsets:
+              lines.append("## Imminent or passed sunset dates (within 30 days)")
+              for tier, kind, entry_id, sunset in sorted(imminent_sunsets):
+                  lines.append(f"- `{tier}` | {kind} `{entry_id}` (sunset_date: `{sunset}`)")
+              lines.append("")
+          if not overdue and not imminent_sunsets:
+              lines.append("All source and claim ledger entries are within their freshness and sunset windows.")
+
+          report = "\n".join(lines) + "\n"
+          Path("/tmp/freshness-report.md").write_text(report, encoding="utf-8")
+          print(report)
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as handle:
+                  handle.write(report)
+          output_path = os.environ.get("GITHUB_OUTPUT")
+          if output_path:
+              with open(output_path, "a", encoding="utf-8") as handle:
+                  handle.write(f"has_findings={'true' if (overdue or imminent_sunsets) else 'false'}\n")
+          PY
+
+      - name: Assemble notification summary
+        id: prepare_report
+        env:
+          DEP_EXIT: ${{ steps.dep_audit.outputs.exit_code }}
+          HAS_FINDINGS: ${{ steps.ledger_check.outputs.has_findings }}
+        shell: bash
+        run: |
+          mkdir -p freshness-artifacts
+          body_file="freshness-artifacts/freshness-issue-body.md"
+          cat /tmp/freshness-report.md > "$body_file"
+          if [ "$DEP_EXIT" != "0" ]; then
+            {
+              echo ""
+              echo "## Dependency audit findings"
+              echo '```text'
+              tail -n 60 /tmp/dep-audit.log
+              echo '```'
+            } >> "$body_file"
+          fi
+          if [ "$DEP_EXIT" != "0" ] || [ "$HAS_FINDINGS" = "true" ]; then
+            echo "should_notify=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_notify=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload freshness summary artifact
+        if: steps.prepare_report.outputs.should_notify == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: freshness-canary-report
+          path: freshness-artifacts/freshness-issue-body.md
+          if-no-files-found: error
+          retention-days: 7
+
+  notify:
+    name: Open or update freshness tracking issue
+    needs: [audit]
+    if: ${{ needs.audit.outputs.should_notify == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+
+    steps:
+      - name: Download freshness summary artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
+        with:
+          name: freshness-canary-report
+          path: freshness-artifacts
+
+      - name: Open or update tracking issue when findings exist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          title="Freshness Canary: overdue sources, claims, or dependency advisories"
+          body_file="freshness-artifacts/freshness-issue-body.md"
+          gh label create "freshness-canary" --repo "$GITHUB_REPOSITORY" --description "Automated freshness and dependency canary" --color "d93f0b" 2>/dev/null || true
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author "app/github-actions" --label "freshness-canary" --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$body_file"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "freshness-canary" --body-file "$body_file"
+          fi

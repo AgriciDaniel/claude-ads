@@ -4,10 +4,12 @@ const SHA = /^[a-f0-9]{64}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const PLATFORMS = ['google','meta','youtube','linkedin','tiktok','microsoft','apple','amazon','reddit','pinterest','snapchat','x'];
 const EVIDENCE = ['current','stale','demoted','missing','contested','provisional'];
-const OPS = ['validate-input', 'validate-run', 'render-report'];
+const OPS = ['validate-input', 'validate-run', 'render-report', 'export-editor'];
 export const TABS = ['Run', 'Evidence', 'Inputs', 'Compare', 'Reports'];
+const UNSAFE_TEXT = /[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e007f}]/gu;
+const UNSAFE_WIRE_STR = /[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e007f}]/u;
 export function safeText(value) {
-  return String(value ?? '').replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, 8000);
+  return String(value ?? '').replace(UNSAFE_TEXT, ' ').slice(0, 8000);
 }
 // One bounded line for a control label: control characters (tab, newline) and runs of spaces collapse.
 export function oneLine(value, max = 160) {
@@ -22,7 +24,7 @@ function optionalObject(x, required, optional) {
   if (!x || typeof x !== 'object' || Array.isArray(x) || required.some(k => !Object.hasOwn(x,k)) || Object.keys(x).some(k => !required.includes(k) && !optional.includes(k))) fail();
 }
 function list(x) { if (!Array.isArray(x) || x.length > 1000) fail(); }
-function str(x) { if (typeof x !== 'string' || x.length > 8192 || /[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(x)) fail(); }
+function str(x) { if (typeof x !== 'string' || x.length > 8192 || UNSAFE_WIRE_STR.test(x)) fail(); }
 function strings(x) { list(x); x.forEach(str); }
 function choice(x, values) { if (!values.includes(x)) fail(); }
 function rows(x, keys, check) { list(x); for (const row of x) { object(row, keys); check(row); } }
@@ -37,8 +39,45 @@ export function doctorWire(x) {
   rows(x.runs, ['id', 'status'], r => { if (!ID.test(r.id)) fail(); str(r.status); });
   return x;
 }
+function num(x, min = -Infinity) { if (typeof x !== 'number' || !Number.isFinite(x) || x < min) fail(); }
+function int0(x) { if (!Number.isSafeInteger(x) || x < 0) fail(); }
+function currencyOrNull(x) { if (x !== null && (typeof x !== 'string' || !/^[A-Z]{3}$/.test(x))) fail(); }
+function operatorInsightsWire(oi) {
+  object(oi, ['top_wasted_spend', 'mer_summary']);
+  const w = oi.top_wasted_spend;
+  optionalObject(
+    w,
+    ['currency', 'total_wasted_spend', 'search_term_bleed_count', 'zombie_sku_count', 'bleeder_sku_count', 'fatigued_creative_count', 'items'],
+    ['disapproved_sku_count', 'mixed_currency_note'],
+  );
+  currencyOrNull(w.currency);
+  if (w.total_wasted_spend !== null) num(w.total_wasted_spend, 0);
+  int0(w.search_term_bleed_count); int0(w.zombie_sku_count); int0(w.bleeder_sku_count); int0(w.fatigued_creative_count);
+  if ('disapproved_sku_count' in w) int0(w.disapproved_sku_count);
+  if ('mixed_currency_note' in w && w.mixed_currency_note !== null) { str(w.mixed_currency_note); if (w.mixed_currency_note.length > 512) fail(); }
+  if (!Array.isArray(w.items) || w.items.length > 20) fail();
+  for (const item of w.items) {
+    object(item, ['kind', 'platform', 'label', 'spend', 'currency', 'detail']);
+    choice(item.kind, ['search_term', 'bleeder_sku', 'zombie_sku', 'disapproved_sku', 'fatigued_creative']);
+    choice(item.platform, PLATFORMS);
+    str(item.label); if (!item.label.length || item.label.length > 200) fail();
+    num(item.spend, 0);
+    if (typeof item.currency !== 'string' || !/^[A-Z]{3}$/.test(item.currency)) fail();
+    str(item.detail); if (item.detail.length > 512) fail();
+  }
+  if (oi.mer_summary !== null) {
+    const m = oi.mer_summary;
+    object(m, ['currency', 'spend', 'platform_revenue', 'business_revenue', 'blended_mer', 'platform_roas', 'attribution_overclaim_pct', 'overclaim_flag']);
+    currencyOrNull(m.currency);
+    num(m.spend, 0); num(m.platform_revenue, 0); num(m.business_revenue, 0);
+    if (m.blended_mer !== null) num(m.blended_mer, 0);
+    if (m.platform_roas !== null) num(m.platform_roas, 0);
+    if (m.attribution_overclaim_pct !== null) num(m.attribution_overclaim_pct);
+    if (typeof m.overclaim_flag !== 'boolean') fail();
+  }
+}
 export function snapshotWire(x) {
-  object(x, ['schema_version','artifact_type','run_id','evaluated_at','fingerprint','policy_fingerprint','privacy_class','phase','completeness','workflow_status','workers','accounts','findings','claims','sources','inputs','artifacts','scoring','permitted_actions','limitations','comparison','receipts']);
+  optionalObject(x, ['schema_version','artifact_type','run_id','evaluated_at','fingerprint','policy_fingerprint','privacy_class','phase','completeness','workflow_status','workers','accounts','findings','claims','sources','inputs','artifacts','scoring','permitted_actions','limitations','comparison','receipts'], ['operator_insights']);
   if (x.schema_version !== '1.0.0' || x.artifact_type !== 'cockpit-snapshot' || !ID.test(x.run_id)) fail();
   timestamp(x.evaluated_at); hash(x.fingerprint); hash(x.policy_fingerprint); choice(x.privacy_class,['public','internal','confidential','restricted']); if (x.phase !== null) str(x.phase);
   choice(x.completeness, ['complete','partial','failed']); choice(x.workflow_status, ['pending','running','completed','blocked','failed','unknown']);
@@ -63,12 +102,14 @@ export function snapshotWire(x) {
     object(x.comparison,['baseline_run_id','comparable','differences','findings']); str(x.comparison.baseline_run_id); if (typeof x.comparison.comparable !== 'boolean') fail(); strings(x.comparison.differences);
     rows(x.comparison.findings,['platform','control_id','change','baseline_status','current_status'], r => { choice(r.platform,PLATFORMS); str(r.control_id); choice(r.change,['new_failure','new_finding','newly_unknown','not_retested','status_changed','unchanged']); for (const k of ['baseline_status','current_status']) choice(r[k],['pass','fail','unknown','not_applicable',null]); });
   }
+  if ('operator_insights' in x) operatorInsightsWire(x.operator_insights);
   return x;
 }
 export function receiptWire(x) {
-  object(x,['schema_version','artifact_type','action_id','run_id','operation','started_at','finished_at','outcome','input_fingerprint','policy_fingerprint','outputs','diagnostics']);
+  optionalObject(x,['schema_version','artifact_type','action_id','run_id','operation','started_at','finished_at','outcome','input_fingerprint','policy_fingerprint','outputs','diagnostics'],['review_status']);
   if (x.schema_version !== '1.0.0' || x.artifact_type !== 'cockpit-action-receipt' || !ID.test(x.run_id)) fail();
   if (!ID.test(x.action_id)) fail(); timestamp(x.started_at); timestamp(x.finished_at); if (Date.parse(x.finished_at) < Date.parse(x.started_at)) fail(); choice(x.operation,OPS); choice(x.outcome,['succeeded','failed','blocked']); hash(x.input_fingerprint); hash(x.policy_fingerprint); strings(x.diagnostics);
+  if ('review_status' in x && x.review_status !== 'draft_for_human_review') fail();
   rows(x.outputs,['path','sha256','size'], r => { relative(r.path); hash(r.sha256); if (!Number.isSafeInteger(r.size) || r.size < 0) fail(); }); return x;
 }
 export function demoWire(x) {
