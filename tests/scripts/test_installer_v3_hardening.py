@@ -686,7 +686,10 @@ def test_lock_closure_check_matches_verifier_rules(tmp_path):
     assert "setuptools" not in real and "pip" not in real
 
 
-@UNIX_ONLY
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason="distro hints come from os-release on Linux; macOS gets the Homebrew/python.org hint",
+)
 @pytest.mark.parametrize(
     ("os_release", "expected", "forbidden"),
     [
