@@ -96,7 +96,7 @@ def _git_extract(ref: str, dest: Path) -> Path:
         timeout=120,
     ).stdout
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
-        tar.extractall(dest)  # trusted: this repository's own history
+        tar.extractall(dest, filter="data")  # this repository's own history; the filter refuses unsafe members anyway
     return dest
 
 
@@ -720,3 +720,18 @@ def test_v3_uninstaller_removes_an_untouched_v2_1_1_install(tmp_path):
     assert un.returncode == 0, un.stdout + un.stderr
     assert "could not be verified" not in un.stderr
     assert [p for p in (home / ".claude").rglob("*") if p.is_file()] == []
+
+
+@pytest.mark.parametrize("script", ["install.ps1", "uninstall.ps1"])
+def test_powershell_owner_check_accepts_elevated_admin_owner_only(script):
+    """Files written from an elevated admin session are owned by BUILTIN\\Administrators.
+
+    The owner check must accept that one SID only when the caller is elevated (v2 did,
+    via every caller group), and must not fall back to accepting any caller group.
+    """
+    text = (ROOT / script).read_text(encoding="utf-8")
+    start = text.index("function Assert-CurrentUserOwnedFile")
+    body = text[start:text.index("\n}\n", start)]
+    assert "S-1-5-32-544" in body
+    assert "IsInRole" in body
+    assert "foreach" not in body, "must not trust every group the caller belongs to"

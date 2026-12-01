@@ -210,14 +210,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Run native Windows PowerShell 5.1 ownership regressions
+      - name: Run native Windows PowerShell 5.1 install, repeat install, and uninstall
         if: runner.os == 'Windows' && matrix.shard-index == 0
         shell: powershell
-        env:
-          PYTHONPATH: plugins/paid-ads
         run: |
           if ($PSVersionTable.PSVersion.Major -ne 5) { throw "Windows PowerShell 5.1 is required" }
-          python -m pytest tests/scripts/test_installer_security.py -v --tb=short -k "windows_powershell_51 or windows_uninstall or windows_installer_managed"
+          foreach ($script in "install.ps1", "uninstall.ps1") {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script), [ref]$null, [ref]$errors)
+            if ($errors.Count -gt 0) { throw "$script does not parse on Windows PowerShell 5.1: $($errors[0].Message)" }
+          }
+          $probe = Join-Path $env:RUNNER_TEMP "claude-ads-ps51"
+          New-Item -ItemType Directory -Force -Path "$probe/skills/unrelated-skill" | Out-Null
+          Set-Content -Path "$probe/skills/unrelated-skill/SKILL.md" -Value "unrelated owner data"
+          # The repeat install re-reads the ownership manifest it wrote (owner check)
+          foreach ($pass in 1, 2) {
+            ./install.ps1 -Target claude -Source local -NoDeps -SkillDir "$probe/skills" -AgentDir "$probe/agents"
+            if (-not (Test-Path "$probe/skills/ads/SKILL.md")) { throw "install pass $pass did not install the main skill" }
+          }
+          ./uninstall.ps1 -Target claude -SkillDir "$probe/skills" -AgentDir "$probe/agents"
+          if (Test-Path "$probe/skills/ads") { throw "owned skill survived uninstall" }
+          if ((Get-Content -Raw "$probe/skills/unrelated-skill/SKILL.md").Trim() -ne "unrelated owner data") { throw "unrelated skill changed" }
 
   managed-install-matrix:
     name: Managed install (${{ matrix.os }}, Python ${{ matrix.python-version }})

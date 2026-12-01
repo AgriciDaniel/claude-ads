@@ -271,7 +271,7 @@ def path_exists_or_link(path: Path) -> bool:
         return False
 
 
-def trusted_symlinked_root_target(link: Path) -> Path | None:
+def symlinked_root_real_dir(link: Path) -> Path | None:
     """Return the real directory behind a symlinked install root when it is safe to use.
 
     Decision (dotfile managers such as GNU Stow or chezmoi symlink ~/.claude/skills):
@@ -335,7 +335,7 @@ def resolve_safe_install_root(
     full = normalize_root(root)
     if path_exists_or_link(full):
         if is_reparse_or_symlink(full):
-            trusted = trusted_symlinked_root_target(full)
+            trusted = symlinked_root_real_dir(full)
             if trusted is None:
                 raise InstallError(_symlinked_root_message(full, context, flag))
             return trusted

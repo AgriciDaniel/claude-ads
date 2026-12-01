@@ -79,7 +79,12 @@ function Assert-CurrentUserOwnedFile([string]$Path) {
         [System.IO.FileSystemAclExtensions]::GetAccessControl([System.IO.FileInfo]::new($Path), $Sec)
     } else { [System.IO.File]::GetAccessControl($Path, $Sec) }
     $Owner = $Acl.GetOwner([System.Security.Principal.SecurityIdentifier])
-    if ($null -eq $Id.User -or $null -eq $Owner -or ($Owner.Value -ine $Id.User.Value)) {
+    # An elevated admin session creates files owned by BUILTIN\Administrators, so accept
+    # that owner only while the caller is elevated; never trust other caller groups.
+    $Admins = [System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
+    $Ok = ($null -ne $Id.User -and $null -ne $Owner) -and (($Owner.Value -ieq $Id.User.Value) -or
+        (($Owner.Value -ieq $Admins.Value) -and ([System.Security.Principal.WindowsPrincipal]::new($Id)).IsInRole($Admins)))
+    if (-not $Ok) {
         throw "Ownership manifest is not owned by the current Windows principal: $Path"
     }
 }

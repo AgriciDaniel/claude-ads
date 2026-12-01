@@ -150,7 +150,9 @@ discover_python() {
         candidates+=(python3.13 python3.12 python3.11)
         if command -v uv >/dev/null 2>&1; then
             for v in 3.13 3.12 3.11; do
-                uv_py=$(uv python find --system --no-project "$v" 2>/dev/null) && [ -n "$uv_py" ] && candidates+=("$uv_py") || true
+                if uv_py=$(uv python find --system --no-project "$v" 2>/dev/null) && [ -n "$uv_py" ]; then
+                    candidates+=("$uv_py")
+                fi
             done
         fi
         candidates+=(python3)
