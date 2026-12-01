@@ -335,10 +335,10 @@ def resolve_safe_install_root(
     full = normalize_root(root)
     if path_exists_or_link(full):
         if is_reparse_or_symlink(full):
-            trusted = symlinked_root_real_dir(full)
-            if trusted is None:
+            real_dir = symlinked_root_real_dir(full)
+            if real_dir is None:
                 raise InstallError(_symlinked_root_message(full, context, flag))
-            return trusted
+            return real_dir
         if not full.is_dir():
             raise InstallError(f"Configured {context} root is not a directory: {full}")
         return normalize_root(full.resolve(strict=True))
@@ -756,8 +756,11 @@ def _add_windows_python_digests(
     for path, target_set in (
         (py_home / "python.exe", py_digests),
         (nt_dir / "venvlauncher.exe", py_digests),
+        # Python 3.11 and 3.12 ship the same stdlib launchers as python.exe/pythonw.exe
+        (nt_dir / "python.exe", py_digests),
         (py_home / "pythonw.exe", pyw_digests),
         (nt_dir / "venvwlauncher.exe", pyw_digests),
+        (nt_dir / "pythonw.exe", pyw_digests),
     ):
         if path_exists_or_link(path) and not is_reparse_or_symlink(path) and path.is_file():
             try:

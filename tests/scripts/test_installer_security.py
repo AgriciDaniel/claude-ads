@@ -1503,6 +1503,53 @@ def test_windows_stdlib_venv_launcher_binding_accepts_launchers_and_rejects_forg
         mod.assert_managed_interpreter_binding(venv_dir, str(base_exe))
 
 
+def test_windows_pre_313_venv_launcher_names_are_accepted(tmp_path, monkeypatch):
+    """Python 3.11 and 3.12 ship the venv launchers as scripts/nt/python.exe and pythonw.exe.
+
+    3.13 renamed them to venvlauncher.exe and venvwlauncher.exe. Both layouts must bind,
+    and the console and windowed launchers must still not be interchangeable.
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("manage_install_win312_mod", MANAGE_SCRIPT)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    host_dir = tmp_path / "Python312"
+    nt_dir = host_dir / "Lib/venv/scripts/nt"
+    nt_dir.mkdir(parents=True)
+    base_exe = host_dir / "python.exe"
+    base_exe.write_bytes(b"MZ-base-python-exe")
+    (host_dir / "pythonw.exe").write_bytes(b"MZ-base-pythonw-exe")
+    launcher = nt_dir / "python.exe"
+    launcher.write_bytes(b"MZ-stdlib-312-launcher")
+    wlauncher = nt_dir / "pythonw.exe"
+    wlauncher.write_bytes(b"MZ-stdlib-312-wlauncher")
+
+    venv_dir = tmp_path / "venv"
+    scripts_dir = venv_dir / "Scripts"
+    scripts_dir.mkdir(parents=True)
+    (venv_dir / "pyvenv.cfg").write_text(f"home = {host_dir}\n", encoding="utf-8")
+    shutil.copy2(launcher, scripts_dir / "python.exe")
+    shutil.copy2(wlauncher, scripts_dir / "pythonw.exe")
+
+    class FakeProc:
+        returncode = 0
+        stdout = json.dumps({"base": str(base_exe), "nt_dir": str(nt_dir)}) + "\n"
+
+    monkeypatch.setattr(mod, "_is_windows", lambda: True)
+    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **kw: FakeProc())
+
+    mod.assert_managed_interpreter_binding(venv_dir, str(base_exe))
+
+    # The windowed launcher in the console slot is still rejected
+    shutil.copy2(wlauncher, scripts_dir / "python.exe")
+    with pytest.raises(mod.InstallError, match="managed interpreter"):
+        mod.assert_managed_interpreter_binding(venv_dir, str(base_exe))
+
+
 @BASH_INSTALLER_ONLY
 def test_unix_minor_version_upgrade_allowed_while_forged_symlink_and_copy_rejected(tmp_path):
     """BUG-1b: Legitimate 3.11 -> 3.12 stdlib venv symlink upgrades pass; forged binaries/links fail."""

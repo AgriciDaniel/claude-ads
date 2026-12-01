@@ -637,6 +637,7 @@ def test_prerelease_python_is_skipped_for_managed_installs(tmp_path):
     assert "runtime-linux-cp312" in ok.stdout
 
 
+@UNIX_ONLY
 def test_manage_install_probe_rejects_prerelease_interpreter(tmp_path):
     manage = _import_manage()
     fake = tmp_path / "py"
