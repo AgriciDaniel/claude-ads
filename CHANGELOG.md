@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-02
+
+### Changed
+
+* Final v2 maintenance release. Claude Ads v3 is available as the `paid-ads`
+  plugin in the same marketplace. The `ads` conductor skill now tells users how
+  to upgrade, and this branch (`v2`) is frozen: no new features, and the legacy
+  `claude-ads` entry in the v3 marketplace is removed on 2027-03-01.
+* The installers now detect a Paid Ads v3 install and tell you to run the v3
+  uninstaller first instead of asking you to remove files by hand.
+
 ## [2.1.0] - 2026-10-16
 
 ### Added

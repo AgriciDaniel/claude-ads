@@ -11,6 +11,15 @@ Claude Ads is a free, open source skill for Claude Code. Give it your ad account
 
 It is made for agencies, consultants, and in-house marketing teams. It reads your data and reports back. It does not change your accounts on its own.
 
+> [!IMPORTANT]
+> **This is the frozen v2 line (2.1.x).** Claude Ads v3 is available as the
+> `paid-ads` plugin. To upgrade a Claude Code plugin install, run
+> `claude plugin marketplace update ai-marketing-hub-claude-ads`, then
+> `claude plugin install paid-ads@ai-marketing-hub-claude-ads`, then
+> `claude plugin uninstall claude-ads@ai-marketing-hub-claude-ads`, and restart
+> Claude Code. Standalone `install.sh` users re-run the v3 installer from the
+> `main` branch. See the v3 README on `main` for details.
+
 > [!NOTE]
 > You can get Claude Ads from two places: the **public release** at
 > [`AgriciDaniel/claude-ads`](https://github.com/AgriciDaniel/claude-ads)

@@ -357,3 +357,38 @@ Before delivery:
 
 Do not append promotional copy to machine-readable or client-facing deliverables.
 Community links may appear only when the operator explicitly enables branding.
+
+## Version notice: v3 is available
+
+This is the frozen Claude Ads v2 line (2.1.x). It receives no new features.
+Claude Ads v3 ships as the `paid-ads` plugin in the same marketplace. Once per
+session, before the first deliverable, tell the operator in one or two plain
+sentences that v3 is available and show the upgrade steps below. Do not repeat
+the notice after that, and never put it inside machine-readable or client-facing
+deliverables.
+
+Claude Code plugin install (the slash forms such as `/plugin install ...` work too):
+
+```bash
+claude plugin marketplace update ai-marketing-hub-claude-ads
+claude plugin install paid-ads@ai-marketing-hub-claude-ads
+claude plugin uninstall claude-ads@ai-marketing-hub-claude-ads
+```
+
+Then restart Claude Code. After the upgrade, commands are namespaced as
+`/paid-ads:ads ...` instead of `/claude-ads:ads ...`.
+
+Standalone `install.sh` or `install.ps1` users: re-run the v3 installer from the
+`main` branch. It removes unmodified v2 files and keeps files the operator edited.
+
+Operators who want to stay on v2 need to do nothing until 2027-03-01. To keep v2
+after that date, pin the v2 marketplace (note that removing the marketplace also
+uninstalls the plugin and its saved options):
+
+```bash
+claude plugin marketplace remove ai-marketing-hub-claude-ads
+claude plugin marketplace add AgriciDaniel/claude-ads#v2.1.1
+claude plugin install claude-ads@ai-marketing-hub-claude-ads
+```
+
+If the operator already pinned the v2 marketplace on purpose, skip this notice.

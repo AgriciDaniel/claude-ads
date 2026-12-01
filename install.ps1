@@ -744,6 +744,15 @@ function Main {
                     $LegacyPaths.Add($PlannedFile.Destination)
                 }
             }
+            $V3ManifestPath = Join-Path $SkillBase ".paid-ads-$Target.manifest.json"
+            if ($LegacyPaths.Count -gt 0 -and (Test-Path -LiteralPath $V3ManifestPath)) {
+                throw (@(
+                    "Paid Ads v3 is installed here ($V3ManifestPath).",
+                    "  To go back to v2, first run the v3 uninstaller from your v3 checkout:",
+                    "    .\uninstall.ps1 -Target $Target",
+                    "  then re-run this installer. Nothing was changed."
+                ) -join [Environment]::NewLine)
+            }
             if ($LegacyPaths.Count -gt 0) {
                 $OwnedPaths = [System.Collections.Generic.List[string]]::new()
                 $OwnedPaths.Add($SkillDirResolved)

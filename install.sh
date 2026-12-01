@@ -878,6 +878,15 @@ PYTHON
                 LEGACY_PATHS="${LEGACY_PATHS}    ${destination}"$'\n'
             fi
         done < "$FILE_PLAN"
+        if [ -n "$LEGACY_PATHS" ] && [ -e "${SKILL_BASE}/.paid-ads-${TARGET}.manifest.json" ]; then
+            {
+                echo "✗ Paid Ads v3 is installed here (${SKILL_BASE}/.paid-ads-${TARGET}.manifest.json)."
+                echo "  To go back to v2, first run the v3 uninstaller from your v3 checkout:"
+                echo "    bash uninstall.sh --target=${TARGET}"
+                echo "  then re-run this installer. Nothing was changed."
+            } >&2
+            return 1
+        fi
         if [ -n "$LEGACY_PATHS" ]; then
             {
                 echo "✗ Existing Claude Ads files without an ownership manifest detected:"
