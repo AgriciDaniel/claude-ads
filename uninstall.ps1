@@ -85,6 +85,9 @@ function Assert-CurrentUserOwnedFile([string]$Path) {
     $Ok = ($null -ne $Id.User -and $null -ne $Owner) -and (($Owner.Value -ieq $Id.User.Value) -or
         (($Owner.Value -ieq $Admins.Value) -and ([System.Security.Principal.WindowsPrincipal]::new($Id)).IsInRole($Admins)))
     if (-not $Ok) {
+        if ($null -ne $Owner -and $Owner.Value -ieq $Admins.Value) {
+            throw "Ownership manifest is not owned by the current Windows principal: $Path. It was written from an elevated (Run as administrator) PowerShell; re-run this command from an elevated PowerShell."
+        }
         throw "Ownership manifest is not owned by the current Windows principal: $Path"
     }
 }

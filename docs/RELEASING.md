@@ -10,8 +10,11 @@ step is marked:
 - **[MUTATES WEBSITE]**: changes the public website.
 
 Remotes used below: `origin` is the public release repository
-`AgriciDaniel/claude-ads`; `canonical` is the community mirror
-`AI-Marketing-Hub/claude-ads`. Release tags and the `v2` branch go to `origin`.
+`AgriciDaniel/claude-ads`; `canonical` is the former community mirror
+`AI-Marketing-Hub/claude-ads`, which is archived (read-only) as of 2026-12-02.
+Release tags and the `v2` branch go to `origin`. Every `canonical` step below
+(B5, D6, and the `AI-Marketing-Hub` commands in H) is skipped while the mirror
+stays archived; unarchiving it is an owner decision.
 `PY` is the Python of a development virtual environment set up as in
 [CONTRIBUTING.md](../CONTRIBUTING.md) (for example `.venv/bin/python`).
 
@@ -90,7 +93,7 @@ lose their plugin source on the next marketplace refresh.
    `pytest tests -k "install or uninstall or manage"` before committing v3. Unmatched
    digests would make the v3 installer treat unmodified 2.1.1 files as edited.
 
-5. **[MUTATES GITHUB]** The mirror `canonical` already has a stale `v2` branch at
+5. **[MUTATES GITHUB, skipped while the mirror is archived]** The mirror `canonical` already has a stale `v2` branch at
    `e38b530` (2.0.2). Pick one:
    - Update it to the same commit as `origin/v2` (recommended; the mirror then
      agrees with the public line). Read the full stale SHA first, then push with
@@ -163,6 +166,21 @@ lose their plugin source on the next marketplace refresh.
    gh pr merge --repo AgriciDaniel/claude-ads --merge
    ```
 
+   `main` requires one approving review, and GitHub does not let an author
+   approve their own PR. A solo maintainer merges with `--admin`, which skips
+   only that review rule. First confirm every check is green (dismiss any
+   CodeQL alert you accept, with a written reason) and that the PR head is the
+   commit you reviewed:
+
+   ```bash
+   gh pr view <pr-number> --repo AgriciDaniel/claude-ads --json headRefOid
+   gh pr merge <pr-number> --repo AgriciDaniel/claude-ads --admin --merge \
+     --match-head-commit <reviewed-sha>
+   ```
+
+   Start step D right after the merge: until `v3.0.0` and its Release exist,
+   `--ref=v3.0.0` installs and the README's checksum steps return 404.
+
 ## D. Tag v3.0.0 and publish the GitHub Release
 
 1. **[local]** Find the merge commit and confirm it is the PR's merge:
@@ -204,7 +222,7 @@ lose their plugin source on the next marketplace refresh.
      release-manifest.json sbom.cdx.json SHA256SUMS
    ```
 
-6. **[MUTATES GITHUB]** Bring the mirror `canonical` up to the release. Its
+6. **[MUTATES GITHUB, skipped while the mirror is archived]** Bring the mirror `canonical` up to the release. Its
    `main` carries mirror-only sync commits (for example `740824d`), so it does
    not fast-forward to `origin/main`. Pick one and read the current SHA first:
    - Merge `origin/main` into the mirror's `main` in a mirror clone and push
@@ -301,7 +319,7 @@ gh pr close 100 --repo AgriciDaniel/claude-ads --comment "Absorbed into v3.0.0. 
 gh issue close 98 --repo AgriciDaniel/claude-ads --comment "Shipped in v3.0.0: https://github.com/AgriciDaniel/claude-ads/releases/tag/v3.0.0"
 ```
 
-`AI-Marketing-Hub/claude-ads`:
+`AI-Marketing-Hub/claude-ads` (skipped while the mirror is archived; archived repos reject comments):
 
 ```bash
 gh pr close 21 --repo AI-Marketing-Hub/claude-ads --comment "Superseded by v3.0.0."

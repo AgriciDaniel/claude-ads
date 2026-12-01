@@ -195,8 +195,8 @@ reproducible packaging, SBOM/checksum generation, and fresh-context
 verification.
 
 Paid Ads (Claude Ads) has an MIT public distribution at
-`AgriciDaniel/claude-ads` and a private development/community repository at
-`AI-Marketing-Hub/claude-ads`. Public distribution does not make private
+`AgriciDaniel/claude-ads`. The former private development/community repository
+`AI-Marketing-Hub/claude-ads` is archived and read-only. Public distribution does not make private
 development inputs, review evidence, or future release candidates public. Each
 new release, publication, or visibility change requires the owner's explicit
 approval and the public-release gates in

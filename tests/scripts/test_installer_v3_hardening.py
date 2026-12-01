@@ -739,3 +739,4 @@ def test_powershell_owner_check_accepts_elevated_admin_owner_only(script):
     assert "S-1-5-32-544" in body
     assert "IsInRole" in body
     assert "foreach" not in body, "must not trust every group the caller belongs to"
+    assert "re-run this command from an elevated PowerShell" in body, "say how to recover, not only that it failed"

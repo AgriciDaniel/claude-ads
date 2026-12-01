@@ -12,12 +12,9 @@ Paid Ads (formerly Claude Ads) is a free, open source paid-media operations plug
 It is built for agencies, consultants, and in-house marketing teams. It is read-only by default and never changes your live ad accounts without explicit approval, diff preview, and rollback checks.
 
 > [!NOTE]
-> You can get Paid Ads from two places: the **public release** at
+> Paid Ads is released at
 > [`AgriciDaniel/claude-ads`](https://github.com/AgriciDaniel/claude-ads)
-> (MIT licensed, no membership needed), and the **community mirror** at
-> `AI-Marketing-Hub/claude-ads`, where
-> [AI Marketing Hub Pro](https://www.skool.com/ai-marketing-hub-pro) members
-> get early access and direct collaboration.
+> (MIT licensed, no membership needed).
 
 ## Quickstart (One-Step Claude Code Install)
 

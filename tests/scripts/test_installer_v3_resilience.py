@@ -9,6 +9,7 @@ claim files outside the Paid Ads skill and agent namespace.
 from __future__ import annotations
 
 import json
+import shutil
 import os
 import subprocess
 import sys
@@ -308,3 +309,54 @@ def test_v3_agent_allowlist_matches_shipped_agents():
     manage = _manage()
     shipped = {p.name for p in (PLUGIN_ROOT / "agents").glob("*.md")}
     assert set(manage.V3_AGENT_NAMES) == shipped
+
+
+# ---------------------------------------------------------------------------
+# 6. Windows: uninstall never deletes through an NTFS junction
+# ---------------------------------------------------------------------------
+#
+# v2 proved this with PowerShell tests. v3 moved deletion into manage_install.py,
+# so these run the real Python installer on Windows runners against real junctions.
+
+WINDOWS_ONLY = pytest.mark.skipif(os.name != "nt", reason="NTFS junctions exist only on Windows")
+
+
+def _junction(link: Path, target: Path) -> None:
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True, capture_output=True)
+
+
+def _manage_cli(home: Path, *args: str):
+    env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home)}
+    return subprocess.run(
+        [sys.executable, str(MANAGE_SCRIPT), "--target", "claude", *args],
+        cwd=ROOT, env=env, check=False, capture_output=True, text=True, timeout=300,
+    )
+
+
+def _snapshot(directory: Path) -> dict[str, bytes]:
+    return {str(p.relative_to(directory)): p.read_bytes() for p in sorted(directory.rglob("*")) if p.is_file()}
+
+
+@WINDOWS_ONLY
+@pytest.mark.parametrize("swap", ["owned-directory", "skills-root"])
+def test_windows_uninstall_never_deletes_through_a_junction(tmp_path, swap):
+    home = tmp_path / "home"
+    home.mkdir()
+    skills, agents = home / "skills", home / "agents"
+    dirs = (f"--skill-dir={skills}", f"--agent-dir={agents}")
+    installed = _manage_cli(home, f"--source-dir={ROOT}", f"--python={sys.executable}", "--no-deps", *dirs)
+    assert installed.returncode == 0, installed.stdout + installed.stderr
+
+    # An attacker or a sync tool swaps an owned path for a junction to data the user cares about.
+    # The outside copy has the same file names, so a path-only check would delete it.
+    outside = tmp_path / "outside"
+    swapped = skills / "ads" / "references" if swap == "owned-directory" else skills
+    shutil.copytree(swapped, outside)
+    (outside / "keep-me.txt").write_text("user data", encoding="utf-8")
+    shutil.rmtree(swapped)
+    _junction(swapped, outside)
+    before = _snapshot(outside)
+
+    _manage_cli(home, "--uninstall", *dirs)
+
+    assert _snapshot(outside) == before, "uninstall deleted or changed files behind a junction"

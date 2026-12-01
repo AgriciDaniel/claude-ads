@@ -199,6 +199,8 @@ jobs:
       - name: Run native installer, path-boundary, and privacy tests
         env:
           PYTHONPATH: plugins/paid-ads
+          # macOS still ships /bin/bash 3.2, the oldest bash the installer supports
+          CLAUDE_ADS_BASH32: ${{ runner.os == 'macOS' && '/bin/bash' || '' }}
         run: python .github/scripts/run_installer_ci.py --shard-index ${{ matrix.shard-index }} --shard-count 2 --output target-evidence/native-shard.json
 
       - name: Upload complete native test collection and shard selection
