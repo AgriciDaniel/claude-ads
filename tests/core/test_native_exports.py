@@ -8,10 +8,12 @@ from pathlib import Path
 import pytest
 
 from claude_ads_core.adapters import (
+    LEGACY_PROFILES,
     MutationDisabledError,
     NativeCSVExportAdapter,
     NativeExportError,
     get_native_profile,
+    ingest_export,
 )
 from claude_ads_core.adapters.mappings_v1 import PROFILES
 from claude_ads_core.contracts import PLATFORMS, validate_contract
@@ -28,7 +30,7 @@ CONTEXT = {
     "tiktok": {"currency": "USD"},
     "microsoft": {},
     "apple": {},
-    "amazon": {},
+    "amazon": {"account_id": "demo-amazon-account", "currency": "USD"},
     "reddit": {"currency": "USD"},
     "pinterest": {
         "account_id": "demo-pinterest-account",
@@ -46,7 +48,8 @@ EXPECTED = {
     "linkedin": (39.5, 9.0, "external_website_conversions", 0, 0),
     "tiktok": (38.5, 8.0, "selected_optimization_event", 1, 0),
     "microsoft": (37.5, 7.0, "bidding_qualified_conversions", 1, 0),
-    "apple": (36.5, 6.0, "total_installs", 0, 1),
+    "apple": (36.5, 6.0, "tap_installs", 0, 0),
+    "amazon": (35.5, 5.0, "purchases", 0, 0),
     "reddit": (34.5, 4.0, "key_conversion_total_count", 1, 0),
     "pinterest": (33.5, 3.0, "total_conversions", 0, 0),
     "snapchat": (32.5, 2.0, "conversion_purchases", 0, 0),
@@ -55,7 +58,7 @@ EXPECTED = {
 EXPECTED_PROFILE_STATUSES = {
     platform: (
         "disabled"
-        if platform in {"amazon", "x"}
+        if platform == "x"
         else "fixture-verified"
     )
     for platform in PLATFORMS
@@ -77,7 +80,9 @@ def _rewrite_csv(source: Path, target: Path, mutate) -> Path:
 
 def test_v1_profiles_and_sanitized_fixtures_cover_exactly_all_twelve_platforms():
     assert set(PROFILES) == PLATFORMS
-    assert {path.stem for path in FIXTURE_ROOT.glob("*.csv")} == PLATFORMS
+    fixture_stems = {path.stem for path in FIXTURE_ROOT.glob("*.csv")}
+    assert PLATFORMS <= fixture_stems
+    assert {"apple_v1", "amazon_unified_v1"} <= fixture_stems
     assert all(profile.schema_version == "1.0.0" for profile in PROFILES.values())
     assert len({profile.profile_id for profile in PROFILES.values()}) == 12
 
@@ -102,12 +107,13 @@ def test_reverified_profiles_expose_fixture_maturity_and_decode_without_warning(
 
 
 def test_profile_source_ids_resolve_and_every_profile_cites_official_https_evidence():
-    ledger = json.loads((REPOSITORY_ROOT / "control-plane" / "manifests" / "source-ledger.json").read_text())
+    manifest_root = REPOSITORY_ROOT / "plugins" / "paid-ads" / "control-plane" / "manifests"
+    ledger = json.loads((manifest_root / "source-ledger.json").read_text())
     sources = {source["id"]: source for source in ledger["sources"]}
     claims = {
         claim["id"]: claim
         for claim in json.loads(
-            (REPOSITORY_ROOT / "control-plane" / "manifests" / "claim-ledger.json").read_text()
+            (manifest_root / "claim-ledger.json").read_text()
         )["claims"]
     }
     for profile in PROFILES.values():
@@ -131,9 +137,9 @@ def test_profile_source_ids_resolve_and_every_profile_cites_official_https_evide
                 ), f"{profile.profile_id} must be promoted before asserting current evidence"
 
     assert PROFILES["google"].source_urls == (
-        "https://developers.google.com/google-ads/api/fields/v25/campaign",
+        "https://developers.google.com/google-ads/api/fields/v26/campaign",
     )
-    assert "https://developers.google.com/google-ads/api/fields/v25/campaign" in PROFILES[
+    assert "https://developers.google.com/google-ads/api/fields/v26/campaign" in PROFILES[
         "youtube"
     ].source_urls
 
@@ -157,8 +163,9 @@ def test_profile_fields_are_unambiguous_and_semantically_documented():
 @pytest.mark.parametrize("platform", sorted(EXPECTED))
 def test_enabled_native_profiles_normalize_representative_official_report_rows(platform: str):
     spend, conversions, action, creative_count, budget_count = EXPECTED[platform]
+    fixture_name = "apple_v1.csv" if platform == "apple" else f"{platform}.csv"
     adapter = NativeCSVExportAdapter(platform, CONTEXT[platform])
-    snapshot = adapter.read_snapshot(FIXTURE_ROOT / f"{platform}.csv")
+    snapshot = adapter.read_snapshot(FIXTURE_ROOT / fixture_name)
     validate_contract("account-snapshot", snapshot)
     assert snapshot["account"]["platform"] == platform
     assert snapshot["account"]["account_id"] == f"demo-{platform}-account"
@@ -174,7 +181,7 @@ def test_enabled_native_profiles_normalize_representative_official_report_rows(p
         assert snapshot["conversions"] == [{"action": action, "count": conversions}]
 
 
-@pytest.mark.parametrize("platform", ["amazon", "x"])
+@pytest.mark.parametrize("platform", ["x"])
 def test_unverified_native_schemas_are_explicitly_disabled_and_fail_before_parsing(platform: str):
     adapter = NativeCSVExportAdapter(platform)
     capabilities = adapter.discover_capabilities()
@@ -184,6 +191,65 @@ def test_unverified_native_schemas_are_explicitly_disabled_and_fail_before_parsi
     assert adapter.profile.unsupported_normalized_fields
     with pytest.raises(NativeExportError, match="is disabled"):
         adapter.read_snapshot(FIXTURE_ROOT / f"{platform}.csv")
+
+
+def test_apple_v1_is_default_and_legacy_v5_is_deprecated_with_sunset_date():
+    default_profile = get_native_profile("apple")
+    assert default_profile.profile_id == "apple-ads-api-v1-campaign-daily-v1"
+    assert default_profile.deprecated is False
+
+    legacy_profile = get_native_profile("apple", profile_id="apple-ads-api-v5-campaign-daily-v1")
+    assert legacy_profile is LEGACY_PROFILES["apple-ads-api-v5-campaign-daily-v1"]
+    assert legacy_profile.deprecated is True
+    assert legacy_profile.sunset_date == "2027-01-26"
+    assert legacy_profile.superseded_by == "apple-ads-api-v1-campaign-daily-v1"
+    assert legacy_profile.to_dict()["sunset_date"] == "2027-01-26"
+
+    # Apple v1 fixture normalizes through default profile
+    v1_snap = NativeCSVExportAdapter("apple", CONTEXT["apple"]).read_snapshot(FIXTURE_ROOT / "apple_v1.csv")
+    validate_contract("account-snapshot", v1_snap)
+    assert v1_snap["spend"] == 36.5
+    assert v1_snap["impressions"] == 12400.0
+    assert v1_snap["clicks"] == 410.0
+    assert "search_is" not in v1_snap["campaigns"][0]
+    assert v1_snap["conversions"] == [{"action": "tap_installs", "count": 6.0}]
+
+    # Legacy Apple v5 fixture continues to pass (both via explicit profile_id and default adapter with empty context)
+    v5_snap = NativeCSVExportAdapter("apple", {}).read_snapshot(FIXTURE_ROOT / "apple.csv")
+    validate_contract("account-snapshot", v5_snap)
+    assert v5_snap["spend"] == 36.5
+    assert v5_snap["conversions"] == [{"action": "total_installs", "count": 6.0}]
+    assert len(v5_snap["budgets"]) == 1
+
+    # Single-pipeline auto-detection handles both apple_v1.csv and legacy apple.csv
+    auto_v1 = ingest_export(FIXTURE_ROOT / "apple_v1.csv", "apple", fmt="auto", context=CONTEXT["apple"])
+    assert auto_v1["conversions"] == [{"action": "tap_installs", "count": 6.0}]
+    auto_v5 = ingest_export(FIXTURE_ROOT / "apple.csv", "apple", fmt="auto")
+    assert auto_v5["conversions"] == [{"action": "total_installs", "count": 6.0}]
+
+
+def test_amazon_unified_v1_profile_and_capability_manifest_promotion():
+    profile = get_native_profile("amazon")
+    assert profile.profile_id == "amazon-ads-unified-v1-campaign-daily-v1"
+    assert profile.status == "fixture-verified"
+
+    snap = NativeCSVExportAdapter("amazon", CONTEXT["amazon"]).read_snapshot(FIXTURE_ROOT / "amazon_unified_v1.csv")
+    validate_contract("account-snapshot", snap)
+    assert snap["account"] == {"platform": "amazon", "account_id": "demo-amazon-account"}
+    assert snap["spend"] == 35.5
+    assert snap["impressions"] == 9500.0
+    assert snap["clicks"] == 285.0
+    assert snap["conversion_value"] == 198.5
+    assert snap["conversions"] == [{"action": "purchases", "count": 5.0}]
+    assert snap["campaigns"][0]["channel_type"] == "sponsored_products"
+
+    manifest = json.loads(
+        (REPOSITORY_ROOT / "plugins" / "paid-ads" / "control-plane" / "manifests" / "capability-manifest.json").read_text(encoding="utf-8")
+    )
+    amazon_entry = next(p for p in manifest["platforms"] if p["id"] == "amazon")
+    native_cap = next(c for c in amazon_entry["capabilities"] if c["id"] == "native-export-normalization")
+    assert native_cap["status"] == "fixture-verified"
+    assert "tests/fixtures/native_exports/amazon_unified_v1.csv" in native_cap["fixture_paths"]
 
 
 @pytest.mark.parametrize("platform", sorted(PLATFORMS))
@@ -316,3 +382,124 @@ def test_profile_lookup_rejects_unknown_platform_without_fallback():
         get_native_profile("other")
     with pytest.raises(NativeExportError, match="unsupported native export platform"):
         NativeCSVExportAdapter("other")
+
+
+def test_google_v26_optional_performance_and_is_columns_normalize(tmp_path: Path):
+    source = FIXTURE_ROOT / "google.csv"
+
+    def add_v26_fields(headers, rows):
+        extra = [
+            "metrics.impressions",
+            "metrics.clicks",
+            "metrics.conversions_value",
+            "metrics.search_impression_share",
+            "metrics.search_budget_lost_impression_share",
+            "metrics.search_rank_lost_impression_share",
+            "campaign.bidding_strategy_type",
+        ]
+        headers.extend(extra)
+        rows[0].update(
+            {
+                "metrics.impressions": "5000",
+                "metrics.clicks": "250",
+                "metrics.conversions_value": "425.00",
+                "metrics.search_impression_share": "0.62",
+                "metrics.search_budget_lost_impression_share": "0.25",
+                "metrics.search_rank_lost_impression_share": "0.13",
+                "campaign.bidding_strategy_type": "TARGET_CPA",
+            }
+        )
+        return headers, rows
+
+    enriched = _rewrite_csv(source, tmp_path / "google-v26.csv", add_v26_fields)
+    snapshot = NativeCSVExportAdapter("google").read_snapshot(enriched)
+    validate_contract("account-snapshot", snapshot)
+    camp = snapshot["campaigns"][0]
+    assert camp["impressions"] == 5000.0
+    assert camp["clicks"] == 250.0
+    assert camp["conversion_value"] == 425.0
+    assert camp["search_is"] == 0.62
+    assert camp["is_lost_budget"] == 0.25
+    assert camp["is_lost_rank"] == 0.13
+    assert camp["bidding_strategy"] == "target_cpa"
+
+
+def test_meta_expanded_optional_columns_normalize(tmp_path: Path):
+    source = FIXTURE_ROOT / "meta.csv"
+
+    def add_meta_fields(headers, rows):
+        extra = ["conversions", "conversion_value", "creative_id", "campaign_status", "reach", "frequency"]
+        headers.extend(extra)
+        rows[0].update(
+            {
+                "conversions": "14",
+                "conversion_value": "210.00",
+                "creative_id": "ad-123",
+                "campaign_status": "ACTIVE",
+                "reach": "3200",
+                "frequency": "1.45",
+            }
+        )
+        return headers, rows
+
+    enriched = _rewrite_csv(source, tmp_path / "meta-expanded.csv", add_meta_fields)
+    snapshot = NativeCSVExportAdapter("meta", CONTEXT["meta"]).read_snapshot(enriched)
+    validate_contract("account-snapshot", snapshot)
+    camp = snapshot["campaigns"][0]
+    assert camp["conversion_value"] == 210.0
+    assert camp["status"] == "active"
+    assert camp["reach"] == 3200.0
+    assert camp["frequency"] == 1.45
+    assert snapshot["creatives"] == [{"creative_id": "ad-123", "campaign_id": "demo-meta-campaign"}]
+    assert snapshot["conversions"] == [{"action": "meta_conversions", "count": 14.0}]
+
+
+def test_native_profile_include_campaign_conversions_controls_campaign_field():
+    assert PROFILES["google"].include_campaign_conversions is True
+    assert PROFILES["apple"].include_campaign_conversions is True
+    assert PROFILES["amazon"].include_campaign_conversions is True
+    assert PROFILES["linkedin"].include_campaign_conversions is False
+
+    google_snap = NativeCSVExportAdapter("google").read_snapshot(FIXTURE_ROOT / "google.csv")
+    assert google_snap["campaigns"][0]["conversions"] == 12.0
+    linkedin_snap = NativeCSVExportAdapter("linkedin", CONTEXT["linkedin"]).read_snapshot(
+        FIXTURE_ROOT / "linkedin.csv"
+    )
+    assert "conversions" not in linkedin_snap["campaigns"][0]
+
+
+def test_native_export_rejects_extra_trailing_columns_and_sorts_scalars_by_date(tmp_path: Path):
+    # Extra trailing column value without header must fail closed
+    source_text = (FIXTURE_ROOT / "google.csv").read_text(encoding="utf-8").splitlines()
+    malformed = tmp_path / "extra-col.csv"
+    malformed.write_text("\n".join([source_text[0], source_text[1] + ",unexpected-extra"]) + "\n", encoding="utf-8")
+    with pytest.raises(NativeExportError, match="unexpected extra column"):
+        NativeCSVExportAdapter("google").read_snapshot(malformed)
+
+    # Scalar campaign fields must take the latest date's value regardless of CSV row order
+    def two_days_reverse(headers, rows):
+        headers.append("metrics.search_impression_share")
+        day1 = dict(rows[0])
+        day1["segments.date"] = "2026-06-15"
+        day1["metrics.search_impression_share"] = "0.40"
+        day2 = dict(rows[0])
+        day2["segments.date"] = "2026-06-16"
+        day2["metrics.search_impression_share"] = "0.75"
+        return headers, [day2, day1]
+
+    def two_days_forward(headers, rows):
+        headers.append("metrics.search_impression_share")
+        day1 = dict(rows[0])
+        day1["segments.date"] = "2026-06-15"
+        day1["metrics.search_impression_share"] = "0.40"
+        day2 = dict(rows[0])
+        day2["segments.date"] = "2026-06-16"
+        day2["metrics.search_impression_share"] = "0.75"
+        return headers, [day1, day2]
+
+    rev_path = _rewrite_csv(FIXTURE_ROOT / "google.csv", tmp_path / "rev.csv", two_days_reverse)
+    fwd_path = _rewrite_csv(FIXTURE_ROOT / "google.csv", tmp_path / "fwd.csv", two_days_forward)
+    snap_rev = NativeCSVExportAdapter("google").read_snapshot(rev_path)
+    snap_fwd = NativeCSVExportAdapter("google").read_snapshot(fwd_path)
+    assert snap_rev == snap_fwd
+    assert snap_rev["campaigns"][0]["search_is"] == 0.75

@@ -19,7 +19,10 @@ def test_policy_valid_report_bundle_accepts_disabled_profile_output(repo_root: P
 
 def test_report_policy_rejects_forged_control_definition(repo_root: Path):
     bundle = registry_report_bundle(repo_root)
-    bundle["control_definitions"][0]["severity"] = "critical"
+    current = bundle["control_definitions"][0]["severity"]
+    bundle["control_definitions"][0]["severity"] = (
+        "informational" if current != "informational" else "critical"
+    )
     with pytest.raises(RegistryError, match="not canonical"):
         validate_report_bundle_policy(bundle, load_control_registry(repo_root))
 

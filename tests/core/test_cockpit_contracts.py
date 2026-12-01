@@ -20,7 +20,7 @@ def wires(repo_root):
 
 def schema(repo_root, name):
     jsonschema = pytest.importorskip('jsonschema')
-    value = json.loads((repo_root / 'claude_ads_core/schemas/v1' / (name + '.schema.json')).read_text())
+    value = json.loads((repo_root / 'plugins/paid-ads/claude_ads_core/schemas/v1' / (name + '.schema.json')).read_text())
     return jsonschema.Draft202012Validator(value, format_checker=jsonschema.FormatChecker())
 
 
@@ -154,3 +154,48 @@ def test_schema_files_are_read_with_an_explicit_encoding(wires, monkeypatch):
 def test_cockpit_contract_names_have_one_definition():
     from claude_ads_core import cockpit_contracts, contracts
     assert cockpit_contracts.COCKPIT_CONTRACT_NAMES is contracts.COCKPIT_CONTRACT_NAMES
+
+
+def test_on_disk_schemas_validate_v3_export_editor_and_operator_insights_without_monkey_patching(wires, repo_root):
+    from claude_ads_core import cockpit_contracts
+    assert not hasattr(cockpit_contracts, '_extend_cockpit_schema')
+
+    export_receipt = copy.deepcopy(wires['cockpit-action-receipt'])
+    export_receipt['operation'] = 'export-editor'
+    export_receipt['review_status'] = 'draft_for_human_review'
+    schema(repo_root, 'cockpit-action-receipt').validate(export_receipt)
+    validate_cockpit_contract('cockpit-action-receipt', export_receipt)
+
+    bad_review = {**export_receipt, 'review_status': 'auto_apply'}
+    assert not schema(repo_root, 'cockpit-action-receipt').is_valid(bad_review)
+    with pytest.raises(CockpitContractError):
+        validate_cockpit_contract('cockpit-action-receipt', bad_review)
+
+    snap = copy.deepcopy(wires['cockpit-snapshot'])
+    snap['permitted_actions'] = ['validate-input', 'validate-run', 'render-report', 'export-editor']
+    export_receipt['run_id'] = snap['run_id']
+    snap['receipts'] = [{
+        'path': 'cockpit/receipts/' + export_receipt['action_id'] + '.json',
+        'sha256': 'a' * 64,
+        'size': 256,
+        'receipt': export_receipt,
+    }]
+    snap['operator_insights'] = {
+        'top_wasted_spend': {
+            'currency': None,
+            'total_wasted_spend': None,
+            'search_term_bleed_count': 1,
+            'zombie_sku_count': 0,
+            'bleeder_sku_count': 0,
+            'disapproved_sku_count': 1,
+            'fatigued_creative_count': 0,
+            'mixed_currency_note': 'Mixed currencies (EUR, USD): cross-currency totals suppressed',
+            'items': [
+                {'kind': 'search_term', 'platform': 'google', 'label': 'free shoes', 'spend': 50.0, 'currency': 'USD', 'detail': 'Zero conversions'},
+                {'kind': 'disapproved_sku', 'platform': 'google', 'label': 'SKU-1', 'spend': 10.0, 'currency': 'EUR', 'detail': 'Disapproved SKU'},
+            ],
+        },
+        'mer_summary': None,
+    }
+    schema(repo_root, 'cockpit-snapshot').validate(snap)
+    validate_cockpit_contract('cockpit-snapshot', snap)

@@ -1,0 +1,6 @@
+Campaign performance report
+"November 1, 2026 - November 30, 2026"
+Campaign,Campaign status,Budget,Cost,Impr.,Clicks,Conversions,Conv. value,Search impr. share,Search lost IS (budget),Search lost IS (rank),Bid strategy type,Target CPA
+Brand Search,Enabled,"$50.00","$1,234.56","12,345","1,234",100.00,"$5,000.00",85.12%,< 10%,5.00%,Target CPA,$20.00
+Generic,Enabled,$100.00,$2000,0,0,0,0,--,--,--,Maximize conversions,--
+Total: Campaigns,,"$150.00","$3,234.56","12,345","1,234",100.00,"$5,000.00",--,--,--,,

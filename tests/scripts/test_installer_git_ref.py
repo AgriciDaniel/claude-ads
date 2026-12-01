@@ -22,19 +22,20 @@ BRANCH_SHA = "b" * 40
 
 
 def _distribution(path: Path, marker: str = "legacy") -> Path:
-    (path / "ads/references").mkdir(parents=True)
+    plugin = path / "plugins/paid-ads"
+    (plugin / "skills/ads/references").mkdir(parents=True)
     # Git does not track empty directories, so give the real-git fixtures a file.
-    (path / "ads/references/note.md").write_text("note\n", encoding="utf-8")
-    (path / "ads/SKILL.md").write_text("---\nname: ads\n---\n", encoding="utf-8")
-    (path / "skills/ads-demo").mkdir(parents=True)
-    (path / "skills/ads-demo/SKILL.md").write_text(
+    (plugin / "skills/ads/references/note.md").write_text("note\n", encoding="utf-8")
+    (plugin / "skills/ads/SKILL.md").write_text("---\nname: ads\n---\n", encoding="utf-8")
+    (plugin / "skills/ads-demo").mkdir(parents=True)
+    (plugin / "skills/ads-demo/SKILL.md").write_text(
         "---\nname: ads-demo\n---\n", encoding="utf-8"
     )
-    (path / "agents").mkdir()
-    (path / "agents/legacy-agent.md").write_text(f"{marker}\n", encoding="utf-8")
-    (path / "control-plane").mkdir()
-    (path / "control-plane/README.md").write_text("# fixture\n", encoding="utf-8")
-    (path / "control-plane/runtime-resources.txt").write_text(
+    (plugin / "agents").mkdir()
+    (plugin / "agents/audit-google.md").write_text(f"{marker}\n", encoding="utf-8")
+    (plugin / "control-plane").mkdir()
+    (plugin / "control-plane/README.md").write_text("# fixture\n", encoding="utf-8")
+    (plugin / "control-plane/runtime-resources.txt").write_text(
         "control-plane/README.md\n", encoding="utf-8"
     )
     return path
@@ -240,7 +241,7 @@ def test_valid_tag_is_checked_out_detached_after_clone_and_sha_is_printed(tmp_pa
     assert "git ref, not a checksum-verified release" in result.stdout
     assert "default branch HEAD" not in result.stdout
     assert "signed release archive" not in (result.stdout + result.stderr).lower()
-    assert (tmp_path / "agents/legacy-agent.md").read_text(encoding="utf-8") == "pinned-tag\n"
+    assert (tmp_path / "agents/audit-google.md").read_text(encoding="utf-8") == "pinned-tag\n"
     assert not list((tmp_path / "skills").glob(".claude-ads-manifest.*"))
     assert list((tmp_path / "scratch-tmp").iterdir()) == []
 
@@ -352,7 +353,7 @@ def _real_repo(tmp_path: Path) -> tuple[Path, str, str]:
     _git(repo, "commit", "-q", "-m", "release")
     _git(repo, "tag", "v9.9.9")
     first = _git(repo, "rev-parse", "HEAD")
-    (repo / "agents/legacy-agent.md").write_text("moved-on\n", encoding="utf-8")
+    (repo / "plugins/paid-ads/agents/audit-google.md").write_text("moved-on\n", encoding="utf-8")
     _git(repo, "commit", "-q", "-am", "next")
     _git(repo, "branch", "feature/x", "HEAD")
     return repo, first, _git(repo, "rev-parse", "HEAD")
@@ -384,7 +385,7 @@ def test_real_git_pins_tag_branch_and_commit(tmp_path, which):
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert f"Resolved commit: {expected_sha}" in result.stdout
-    assert (tmp_path / "agents/legacy-agent.md").read_text(encoding="utf-8") == expected_marker
+    assert (tmp_path / "agents/audit-google.md").read_text(encoding="utf-8") == expected_marker
     assert list((tmp_path / "scratch-tmp").iterdir()) == []
 
 
@@ -415,13 +416,13 @@ def test_real_git_full_sha_ref_is_not_confused_by_a_same_named_file(tmp_path):
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert f"Resolved commit: {first}" in result.stdout
-    assert (tmp_path / "agents/legacy-agent.md").read_text(encoding="utf-8") == "tagged-release\n"
+    assert (tmp_path / "agents/audit-google.md").read_text(encoding="utf-8") == "tagged-release\n"
 
 
 def test_install_sh_help_and_header_document_the_pin():
     text = (ROOT / "install.sh").read_text(encoding="utf-8")
     assert "--ref=<tag|branch|commit>" in text
-    assert "bash install.sh --source=git --ref=v2.0.2" in text
+    assert "bash install.sh --source=git --ref=v3.0.0" in text
     assert "not a checksum-verified release" in text
     assert "unpinned" in text
     assert "default branch HEAD, unpinned, not a verified release" in text
@@ -430,7 +431,7 @@ def test_install_sh_help_and_header_document_the_pin():
 
 def test_readme_documents_the_pin_and_keeps_the_verified_release_path():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "bash install.sh --source=git --ref=v2.1.0" in text
+    assert "bash install.sh --source=git --ref=v3.0.0" in text
     assert "A git ref is not a checksum-verified release" in text
     assert "sha256sum -c SHA256SUMS" in text
 
@@ -453,7 +454,7 @@ def test_powershell_declares_the_ref_parameter_and_validator():
     assert "$Value.Length -gt 100" in text
     assert "'^[-./]'" in text
     assert "$Value.Contains('..')" in text
-    assert "-Source git -Ref v2.0.2" in text
+    assert "-Source git -Ref v3.0.0" in text
 
 
 def test_powershell_validates_ref_before_any_git_call_and_requires_git_source():
@@ -480,7 +481,7 @@ def test_powershell_checks_out_the_resolved_ref_detached_and_fails_closed():
     assert "$HeadSha -cne $PinnedSha" in text
     assert "Resolved commit: $PinnedSha" in text
     # Temporary directory cleanup stays in the finally block.
-    assert "Remove-Item -Path $TempDir -Recurse -Force" in text
+    assert "Remove-Item -LiteralPath $TempDir -Recurse -Force" in text
 
 
 def test_powershell_wording_is_honest_with_and_without_ref():
@@ -492,3 +493,23 @@ def test_powershell_wording_is_honest_with_and_without_ref():
     assert "not a checksum-verified release, and it is not signed" in text
     assert "signed release archive" not in lowered
     assert "authenticated git" not in lowered
+
+
+@BASH_INSTALLER_ONLY
+@pytest.mark.parametrize("ref_args", [[], ["--ref=v3.0.0"]])
+def test_clone_failure_prints_a_network_hint_and_installs_nothing(tmp_path, ref_args):
+    directory = tmp_path / "failing-git-bin"
+    directory.mkdir()
+    script = directory / "git"
+    script.write_text(
+        "#!/bin/sh\necho 'fatal: unable to access: Could not resolve host: github.com' >&2\nexit 128\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    env = {"PATH": f"{directory}{os.pathsep}{os.environ['PATH']}"}
+    result = _install(tmp_path, "--source=git", *ref_args, env=env)
+    assert result.returncode != 0
+    assert "Could not download Paid Ads" in result.stderr
+    assert "internet connection" in result.stderr
+    assert "Nothing was installed." in result.stderr
+    _assert_nothing_installed(tmp_path)

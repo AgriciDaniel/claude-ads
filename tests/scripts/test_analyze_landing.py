@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("playwright.sync_api")
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "scripts"
+SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "plugins" / "paid-ads" / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import analyze_landing as analyze_landing_module  # noqa: E402
@@ -226,3 +226,126 @@ def test_cli_preserves_successful_json_audit(monkeypatch, capsys):
         "cta_above_fold": "PASS",
         "mobile_responsive": "PASS",
     }
+
+
+def test_allow_local_browser_emits_warning_and_handles_missing_document_body(
+    monkeypatch, capsys
+):
+    monkeypatch.delenv("CLAUDE_ADS_REQUIRE_EGRESS_ATTESTATION", raising=False)
+    monkeypatch.setattr(
+        "url_utils.socket.getaddrinfo",
+        lambda *args, **kwargs: [(2, 1, 6, "", ("93.184.216.34", 0))],
+    )
+
+    class FakePage:
+        url = "https://example.com/feed.xml"
+
+        def goto(self, *_args, **_kwargs):
+            return None
+
+        def title(self):
+            return ""
+
+        def query_selector(self, _selector):
+            return None
+
+        def query_selector_all(self, _selector):
+            return []
+
+        def evaluate(self, expression):
+            assert "document.body." not in expression
+            if "getEntriesByType" in expression:
+                return {"ttfb": 50, "domContentLoaded": 100}
+            if "layout-shift" in expression:
+                return 0.0
+            if "innerText" in expression and "split" in expression:
+                return 0
+            if "toLowerCase" in expression:
+                return ""
+            if "application/ld+json" in expression:
+                return []
+            if "largest-contentful-paint" in expression:
+                return None
+            if "scrollWidth" in expression:
+                return 375
+            if "innerWidth" in expression:
+                return 375
+            if "getComputedStyle" in expression:
+                return None
+            raise AssertionError(f"Unexpected evaluate expression: {expression}")
+
+    class FakeContext:
+        def route(self, _pattern, _handler):
+            return None
+
+        def new_page(self):
+            return FakePage()
+
+        def close(self):
+            return None
+
+    class FakeBrowser:
+        def new_context(self, **kwargs):
+            assert kwargs["service_workers"] == "block"
+            assert kwargs["accept_downloads"] is False
+            return FakeContext()
+
+        def close(self):
+            return None
+
+    class FakePlaywright:
+        def __enter__(self):
+            return SimpleNamespace(
+                chromium=SimpleNamespace(launch=lambda **_kw: FakeBrowser())
+            )
+
+        def __exit__(self, *_args):
+            return False
+
+    monkeypatch.setattr(analyze_landing_module, "sync_playwright", FakePlaywright)
+
+    result = analyze_landing_module.analyze_landing(
+        "https://example.com/feed.xml",
+        allow_local_browser=True,
+    )
+    err = capsys.readouterr().err
+    assert result["error"] is None
+    assert result["content"]["word_count"] == 0
+    assert result["mobile"]["font_readable"] is True
+    assert "DNS-rebinding immunity requires an OS or container egress firewall" in err
+
+
+def test_require_egress_attestation_env_blocks_allow_local_browser(monkeypatch):
+    monkeypatch.setenv("CLAUDE_ADS_REQUIRE_EGRESS_ATTESTATION", "1")
+    monkeypatch.setattr(
+        "url_utils.socket.getaddrinfo",
+        lambda *args, **kwargs: [(2, 1, 6, "", ("93.184.216.34", 0))],
+    )
+
+    result = analyze_landing_module.analyze_landing(
+        "https://example.com/landing",
+        allow_local_browser=True,
+    )
+    assert "CLAUDE_ADS_REQUIRE_EGRESS_ATTESTATION=1" in result["error"]
+
+
+def test_analyze_landing_launches_chromium_with_webrtc_udp_disabled(monkeypatch):
+    seen_kwargs = {}
+
+    def fake_launch(**kwargs):
+        seen_kwargs.update(kwargs)
+        raise RuntimeError("stop after launch")
+
+    class FakePlaywright:
+        def __enter__(self):
+            return SimpleNamespace(chromium=SimpleNamespace(launch=fake_launch))
+
+        def __exit__(self, *_args):
+            return False
+
+    monkeypatch.delenv("CLAUDE_ADS_REQUIRE_EGRESS_ATTESTATION", raising=False)
+    monkeypatch.setattr(analyze_landing_module, "validate_browser_url", lambda url, **_kw: url)
+    monkeypatch.setattr(analyze_landing_module, "sync_playwright", FakePlaywright)
+
+    analyze_landing_module.analyze_landing("https://example.com/landing", allow_local_browser=True)
+    assert "--force-webrtc-ip-handling-policy=disable_non_proxied_udp" in seen_kwargs.get("args", [])

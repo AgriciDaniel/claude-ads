@@ -19,6 +19,7 @@ function getController($, options) {
     if (!controller) controller = createController({
       protectedRoots: [options?.coreRoot, options?.runsRoot].filter(value => typeof value === 'string' && value),
       call: (command, request) => invoke($, binding(options), command, request),
+      cleanupDemo: runsRoot => invoke($, binding(options), 'cleanup-demo', { runsRoot }).catch(() => {}),
       publish: value => update($, view, () => value),
       // A timer callback has no caller to catch for it, so a failure ends here and never goes unhandled.
       after: (ms, fn) => $.clock.after(ms, () => { try { Promise.resolve(fn()).catch(() => {}); } catch { /* ends this tick only */ } }),

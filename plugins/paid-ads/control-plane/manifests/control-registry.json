@@ -1,0 +1,361 @@
+{
+  "schema_version": "1.0.0",
+  "registry_version": "2.0.0",
+  "catalog_version": "2.0.0",
+  "controls": [
+    {
+      "platform": "google",
+      "control_id": "G42",
+      "intent": "Conversion actions defined and active for primary bidding goals",
+      "disposition": "health",
+      "abstain_when": ["missing_conversion_actions", "mutable_false_conversion_action"],
+      "source_claim_ids": ["CLM-0007"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G42",
+        "category": "measurement",
+        "severity": "critical",
+        "required_inputs": ["conversion_actions"],
+        "source_ids": ["google-ads-conversion-goals-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G43",
+      "intent": "Enhanced conversions applicability and enabled status",
+      "disposition": "health",
+      "abstain_when": ["missing_enhanced_conversions_signal", "regulated_or_ineligible_origin"],
+      "source_claim_ids": ["CLM-0007"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G43",
+        "category": "measurement",
+        "severity": "high",
+        "required_inputs": ["conversion_actions", "account_signals.enhanced_conversions"],
+        "source_ids": ["google-ads-enhanced-conversions-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G45",
+      "intent": "Consent signals and regional consent mode requirements",
+      "disposition": "health",
+      "abstain_when": ["missing_consent_signal", "non_regulated_geography_unconfirmed"],
+      "source_claim_ids": ["CLM-0007"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G45",
+        "category": "measurement",
+        "severity": "high",
+        "required_inputs": ["account_signals.consent_mode"],
+        "source_ids": ["google-ads-enhanced-conversions-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G-CT1",
+      "intent": "No duplicate primary conversion counting across overlapping origins",
+      "disposition": "health",
+      "abstain_when": ["missing_conversion_actions", "mutable_false_conversion_action"],
+      "source_claim_ids": ["CLM-0007"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G-CT1",
+        "category": "measurement",
+        "severity": "critical",
+        "required_inputs": ["conversion_actions"],
+        "source_ids": ["google-ads-conversion-goals-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G14",
+      "intent": "Negative-keyword governance and self-blocking prevention",
+      "disposition": "health",
+      "abstain_when": ["missing_keywords", "missing_negative_polarity", "unscoped_negative_inventory"],
+      "source_claim_ids": ["CLM-0213"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G14",
+        "category": "keywords-and-queries",
+        "severity": "high",
+        "required_inputs": ["keywords"],
+        "source_ids": ["google-ads-negative-keywords-official", "google-ads-api-shared-sets-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G16",
+      "intent": "Material irrelevant zero-conversion search-term spend",
+      "disposition": "health",
+      "abstain_when": ["missing_search_terms", "cold_start"],
+      "source_claim_ids": ["CLM-0213"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G16",
+        "category": "keywords-and-queries",
+        "severity": "high",
+        "required_inputs": ["search_terms"],
+        "source_ids": ["google-ads-negative-keywords-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G-KW1",
+      "intent": "Zero-impression positive keywords ratio",
+      "disposition": "health",
+      "abstain_when": ["missing_keywords", "missing_negative_polarity", "cold_start"],
+      "source_claim_ids": ["CLM-0214"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G-KW1",
+        "category": "keywords-and-queries",
+        "severity": "medium",
+        "required_inputs": ["keywords"],
+        "source_ids": ["google-ads-api-criteria-v25"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G37",
+      "intent": "Target CPA and Target ROAS reasonableness including post-Aug-2026 loose-target risk",
+      "disposition": "health",
+      "abstain_when": ["no_target_bidding_campaigns", "cold_start"],
+      "source_claim_ids": ["CLM-0201"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G37",
+        "category": "bidding-and-budgets",
+        "severity": "high",
+        "required_inputs": ["campaigns.bidding_strategy", "campaigns.target_cpa", "campaigns.target_roas", "campaigns.spend", "campaigns.conversions"],
+        "source_ids": ["google-ads-campaign-fields-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G39",
+      "intent": "Budget constrained search campaigns lost impression share triage",
+      "disposition": "health",
+      "abstain_when": ["missing_impression_share", "cold_start"],
+      "source_claim_ids": ["CLM-0201"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G39",
+        "category": "bidding-and-budgets",
+        "severity": "high",
+        "required_inputs": ["campaigns.is_lost_budget", "campaigns.is_lost_rank"],
+        "source_ids": ["google-ads-campaign-fields-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "google",
+      "control_id": "G54",
+      "intent": "Call assets and call extensions configured when phone leads are applicable",
+      "disposition": "health",
+      "abstain_when": ["missing_call_assets_signal", "call_leads_not_applicable"],
+      "source_claim_ids": ["CLM-0201"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "G54",
+        "category": "extensions-and-assets",
+        "severity": "medium",
+        "required_inputs": ["account_signals.call_assets"],
+        "source_ids": ["google-ads-campaign-fields-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "meta",
+      "control_id": "M01",
+      "intent": "Meta Pixel installed and receiving valid events",
+      "disposition": "health",
+      "abstain_when": ["missing_pixel_signal", "pixel_cold_start"],
+      "source_claim_ids": ["CLM-0008"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "M01",
+        "category": "measurement",
+        "severity": "critical",
+        "required_inputs": ["account_signals.meta_pixel"],
+        "source_ids": ["meta-conversions-api-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "meta",
+      "control_id": "M02",
+      "intent": "Meta Conversions API applicability and active server-event delivery",
+      "disposition": "health",
+      "abstain_when": ["missing_capi_signal", "pixel_cold_start"],
+      "source_claim_ids": ["CLM-0008"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "M02",
+        "category": "measurement",
+        "severity": "high",
+        "required_inputs": ["account_signals.meta_capi"],
+        "source_ids": ["meta-conversions-api-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "meta",
+      "control_id": "M03",
+      "intent": "Meta Pixel and Conversions API event-ID deduplication",
+      "disposition": "health",
+      "abstain_when": ["missing_dedup_signal", "single_channel_only"],
+      "source_claim_ids": ["CLM-0008"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "M03",
+        "category": "measurement",
+        "severity": "critical",
+        "required_inputs": ["account_signals.event_deduplication"],
+        "source_ids": ["meta-capi-deduplication-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "meta",
+      "control_id": "M04",
+      "intent": "Meta Event Match Quality diagnostics for primary optimization events",
+      "disposition": "health",
+      "abstain_when": ["missing_emq_signal", "pixel_cold_start"],
+      "source_claim_ids": ["CLM-0008"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "M04",
+        "category": "measurement",
+        "severity": "high",
+        "required_inputs": ["account_signals.event_match_quality"],
+        "source_ids": ["meta-conversions-api-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "meta",
+      "control_id": "M05",
+      "intent": "Meta Business Manager domain verification status",
+      "disposition": "health",
+      "abstain_when": ["missing_domain_verification_signal"],
+      "source_claim_ids": ["CLM-0008"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "M05",
+        "category": "measurement",
+        "severity": "medium",
+        "required_inputs": ["account_signals.domain_verified"],
+        "source_ids": ["meta-conversions-api-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "meta",
+      "control_id": "M13",
+      "intent": "Meta delivery learning phase health across active ad sets and campaigns",
+      "disposition": "health",
+      "abstain_when": ["missing_learning_status", "account_cold_start", "conversion_cold_start"],
+      "source_claim_ids": ["CLM-0202"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "M13",
+        "category": "delivery-and-learning",
+        "severity": "high",
+        "required_inputs": ["campaigns.learning_status"],
+        "source_ids": ["meta-insights-reporting-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    },
+    {
+      "platform": "meta",
+      "control_id": "M35",
+      "intent": "Meta attribution setting and 1-day view-through inflation audit",
+      "disposition": "health",
+      "abstain_when": ["missing_attribution_breakdown", "conversion_cold_start"],
+      "source_claim_ids": ["CLM-0202"],
+      "control_definition": {
+        "schema_version": "1.0.0",
+        "control_id": "M35",
+        "category": "attribution",
+        "severity": "high",
+        "required_inputs": ["campaigns.conv_1d_view", "campaigns.conv_7d_click"],
+        "source_ids": ["meta-insights-reporting-official", "meta-campaign-insights-reference-official"],
+        "maturity": "source-grounded",
+        "geographies": ["account-configured"],
+        "scoring_behavior": "health",
+        "stability": "stable"
+      }
+    }
+  ],
+  "discovery_ids": {
+    "amazon": ["AMZ-M01", "AMZ-M02", "AMZ-M03", "AMZ-M04", "AMZ-S01", "AMZ-S02", "AMZ-T01", "AMZ-T02", "AMZ-R01", "AMZ-R02", "AMZ-C01", "AMZ-C02", "AMZ-B01", "AMZ-B02", "AMZ-P01", "AMZ-E01"],
+    "apple": ["AP-M01", "AP-M02", "AP-M03", "AP-M04", "AP-S01", "AP-S02", "AP-K01", "AP-K02", "AP-A01", "AP-C01", "AP-C02", "AP-B01", "AP-B02", "AP-R01", "AP-P01", "AP-E01"],
+    "google": ["G01", "G02", "G03", "G04", "G05", "G06", "G07", "G08", "G09", "G10", "G11", "G12", "G13", "G15", "G17", "G18", "G19", "G20", "G21", "G22", "G23", "G24", "G25", "G26", "G27", "G28", "G29", "G30", "G31", "G32", "G33", "G34", "G35", "G36", "G38", "G40", "G41", "G44", "G46", "G47", "G48", "G49", "G50", "G51", "G52", "G53", "G55", "G56", "G57", "G58", "G59", "G60", "G61", "G-AD1", "G-AD2", "G-AI1", "G-CT2", "G-CT3", "G-CTV1", "G-DG1", "G-DG2", "G-DG3", "G-KW2", "G-PM1", "G-PM2", "G-PM3", "G-PM4", "G-PM5", "G-PM6", "G-WS1", "G81", "G82", "G83", "G84", "G85", "G86", "G87", "G88", "G89", "G90", "G91", "G92", "G93", "G94", "G95", "G96", "G97"],
+    "linkedin": ["L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L-CRM1", "L-EU1", "L28", "L29", "L30", "L31", "L32", "L33", "L34", "L35", "L36", "L37", "L38", "L39", "L40", "L41", "L42", "L43", "L44", "L45", "L46"],
+    "meta": ["M06", "M07", "M08", "M09", "M10", "M11", "M12", "M14", "M15", "M16", "M17", "M18", "M19", "M20", "M21", "M22", "M23", "M24", "M25", "M26", "M27", "M28", "M29", "M30", "M31", "M32", "M33", "M34", "M36", "M37", "M38", "M39", "M40", "M-AN1", "M-AT1", "M-CR1", "M-CR2", "M-CR3", "M-CR4", "M-IA1", "M-ST1", "M-ST2", "M-TH1", "M51", "M52", "M53", "M54", "M55", "M56", "M57", "M58", "M59", "M60", "M61", "M62", "M63", "M64", "M65", "M66", "M67", "M68", "M69", "M70", "M71", "M72"],
+    "microsoft": ["MS01", "MS02", "MS03", "MS04", "MS05", "MS06", "MS07", "MS08", "MS09", "MS10", "MS11", "MS12", "MS13", "MS14", "MS15", "MS16", "MS17", "MS18", "MS19", "MS20", "MS-CM1", "MS-CT1", "MS-SI1", "MS-VD1", "MS25", "MS26", "MS27", "MS28", "MS29", "MS30", "MS31", "MS32", "MS33", "MS34", "MS35", "MS36", "MS37", "MS38", "MS39", "MS40", "MS41"],
+    "pinterest": ["PN-M01", "PN-M02", "PN-M03", "PN-M04", "PN-R01", "PN-R02", "PN-R03", "PN-S01", "PN-S02", "PN-A01", "PN-C01", "PN-C02", "PN-C03", "PN-B01", "PN-P01", "PN-E01"],
+    "reddit": ["RD-M01", "RD-M02", "RD-M03", "RD-M04", "RD-S01", "RD-S02", "RD-A01", "RD-A02", "RD-C01", "RD-C02", "RD-C03", "RD-R01", "RD-R02", "RD-B01", "RD-P01", "RD-E01"],
+    "snapchat": ["SC-M01", "SC-M02", "SC-M03", "SC-M04", "SC-R01", "SC-R02", "SC-S01", "SC-S02", "SC-A01", "SC-C01", "SC-C02", "SC-C03", "SC-D01", "SC-B01", "SC-P01", "SC-E01"],
+    "tiktok": ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T-EA1", "T-GM1", "T-SR1", "T29", "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37", "T38", "T39", "T40", "T41", "T42", "T43", "T44", "T45", "T46"],
+    "x": ["XA-M01", "XA-M02", "XA-M03", "XA-M04", "XA-S01", "XA-S02", "XA-A01", "XA-A02", "XA-C01", "XA-C02", "XA-C03", "XA-B01", "XA-R01", "XA-R02", "XA-P01", "XA-E01"],
+    "youtube": ["YT-M01", "YT-M02", "YT-M03", "YT-M04", "YT-S01", "YT-S02", "YT-A01", "YT-A02", "YT-C01", "YT-C02", "YT-C03", "YT-C04", "YT-B01", "YT-R01", "YT-P01", "YT-E01"]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "paid-ads",
+  "version": "3.0.0",
+  "description": "Portable paid-media operations for Google, Meta, YouTube, LinkedIn, TikTok, Microsoft, Apple, Amazon, Reddit, Pinterest, Snapchat, and X: forgiving UI-CSV and API ingestion, deterministic waste and MER diagnostics, Tier-1 Google and Meta health scoring, versioned JSON reports, and capability-gated account changes.",
+  "author": {
+    "name": "AgriciDaniel",
+    "url": "https://github.com/AgriciDaniel"
+  },
+  "homepage": "https://agricidaniel.com/blog/claude-code-ad-agency",
+  "repository": "https://github.com/AgriciDaniel/claude-ads",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "advertising-audit",
+    "paid-advertising",
+    "google-ads",
+    "meta-ads",
+    "linkedin-ads",
+    "tiktok-ads",
+    "microsoft-ads",
+    "apple-ads",
+    "amazon-ads",
+    "youtube-ads",
+    "reddit-ads",
+    "pinterest-ads",
+    "snapchat-ads",
+    "x-ads",
+    "attribution",
+    "server-side-tracking",
+    "retail-media",
+    "ppc",
+    "ad-optimization",
+    "creative-generation",
+    "claude-code-skill",
+    "codex-cli",
+    "cursor",
+    "multi-host"
+  ],
+  "skills": ["./skills/"]
+}

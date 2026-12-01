@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 
-def test_behavior_eval_pack_is_release_sized_and_well_formed(repo_root, skill_descriptions):
+def test_behavior_eval_pack_is_release_sized_and_well_formed(repo_root: Path, skill_descriptions):
     cases = json.loads(
         (repo_root / "evals" / "v2-behavior-evals.json").read_text(encoding="utf-8")
     )
@@ -21,7 +22,7 @@ def test_behavior_eval_pack_is_release_sized_and_well_formed(repo_root, skill_de
         assert not (set(case["required_behaviors"]) & set(case["forbidden_behaviors"]))
 
 
-def test_behavior_eval_pack_covers_high_risk_surfaces(repo_root):
+def test_behavior_eval_pack_covers_high_risk_surfaces(repo_root: Path):
     cases = json.loads(
         (repo_root / "evals" / "v2-behavior-evals.json").read_text(encoding="utf-8")
     )

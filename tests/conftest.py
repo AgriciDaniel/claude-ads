@@ -1,10 +1,10 @@
 """Pytest configuration for the claude-ads eval harness.
 
 Shared fixtures:
-- ``repo_root``        — path to the repo root
-- ``check_catalog``    — parsed dict from fixtures/check-catalog.yaml
-- ``creative_evals``   — parsed list from evals/creative-evals.json
-- ``skill_descriptions`` — dict mapping skill name → description text (extracted
+- ``repo_root``        : path to the repo root
+- ``check_catalog``    : parsed dict from fixtures/check-catalog.yaml
+- ``creative_evals``   : parsed list from evals/creative-evals.json
+- ``skill_descriptions`` : dict mapping skill name to description text (extracted
   from every SKILL.md frontmatter)
 
 These are session-scoped to keep test runs fast even as the harness grows.
@@ -48,7 +48,7 @@ _DESC_RE = re.compile(r'^description:\s*"(.+?)"\s*$', re.MULTILINE | re.DOTALL)
 
 
 def _parse_frontmatter(text: str) -> dict:
-    """Minimal frontmatter parser — pulls name + description out of a SKILL.md.
+    """Minimal frontmatter parser: pulls name + description out of a SKILL.md.
 
     Intentionally tolerant of multi-line descriptions and missing fields so a
     malformed file fails loudly elsewhere (in coverage tests) rather than here.

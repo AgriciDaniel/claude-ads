@@ -1,0 +1,4 @@
+Campaign,Ad Group,Keyword,Criterion Type
+Brand,AG1,running shoes,Exact
+Brand,AG1,free,Negative exact
+Brand,,cheap,Campaign negative phrase

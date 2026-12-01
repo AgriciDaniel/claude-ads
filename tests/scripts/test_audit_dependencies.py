@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 import importlib.util
 import json
 from pathlib import Path
@@ -10,14 +10,54 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "scripts/audit_dependencies.py"
+SCRIPT = ROOT / "tools/audit_dependencies.py"
 SPEC = importlib.util.spec_from_file_location("claude_ads_dependency_audit", SCRIPT)
 assert SPEC and SPEC.loader
 audit = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = audit
 SPEC.loader.exec_module(audit)
 
-AS_OF = datetime.now(timezone.utc).date()
+# Deterministic fixture date decoupled from wall-clock datetime.now().
+AS_OF = date(2026, 11, 27)
+MANIFEST_PATH = ROOT / "plugins/paid-ads/control-plane/manifests/vulnerability-exceptions.json"
+
+
+def _document() -> dict:
+    return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+
+
+def _populated_document() -> dict:
+    """Return a valid synthetic exception document bound to the locked cryptography version."""
+    locked = audit._lock_versions(ROOT / "plugins/paid-ads/requirements.lock")
+    crypto_version = locked["cryptography"]
+    return {
+        "schema_version": "1.0.0",
+        "generated_at": "2026-11-27",
+        "expires_at": "2027-02-25",
+        "policy": audit.EXPECTED_POLICY,
+        "code_scope": list(audit.EXPECTED_CODE_SCOPE),
+        "exceptions": [
+            {
+                "advisory_id": "PYSEC-2026-9999",
+                "aliases": ["GHSA-test-0000-0001"],
+                "advisory_url": "https://github.com/pyca/cryptography/security/advisories/GHSA-test-0000-0001",
+                "package": "cryptography",
+                "affected_version": crypto_version,
+                "fixed_versions": ["99.0.0"],
+                "status": "not_affected",
+                "justification": "vulnerable_code_not_in_execute_path",
+                "analysis": (
+                    "First-party code only uses Ed25519 verification in url_utils.py "
+                    "and never imports cryptography.x509 certificate parsers."
+                ),
+                "evidence_paths": ["plugins/paid-ads/scripts/url_utils.py"],
+                "forbidden_import_prefixes": ["cryptography.x509"],
+                "verified_at": "2026-11-27",
+                "expires_at": "2027-02-25",
+                "owner": "security-owner",
+            }
+        ],
+    }
 
 
 def _reports(records):
@@ -45,8 +85,11 @@ def _reports(records):
 
 def test_not_affected_evidence_matches_locks_and_code_paths() -> None:
     records, scope = audit.load_exceptions(ROOT, AS_OF)
-    assert records
-    assert scope == ["claude_ads_core", "evals", "scripts"]
+    assert scope == [
+        "plugins/paid-ads/claude_ads_core",
+        "plugins/paid-ads/scripts",
+        "tools",
+    ]
     summary = audit.evaluate_reports(_reports(records), records)
     assert summary == {
         "status": "pass",
@@ -82,11 +125,7 @@ def test_import_prefix_guard_detects_parent_and_child_imports() -> None:
 
 
 def test_vulnerability_evidence_path_traversal_fails_closed(monkeypatch) -> None:
-    document = json.loads(
-        (ROOT / "control-plane/manifests/vulnerability-exceptions.json").read_text(
-            encoding="utf-8"
-        )
-    )
+    document = _populated_document()
     document["exceptions"][0]["evidence_paths"] = ["../outside.py"]
     monkeypatch.setattr(audit.json, "loads", lambda _value: document)
 
@@ -94,16 +133,8 @@ def test_vulnerability_evidence_path_traversal_fails_closed(monkeypatch) -> None
         audit.load_exceptions(ROOT, AS_OF)
 
 
-def _document() -> dict:
-    return json.loads(
-        (ROOT / "control-plane/manifests/vulnerability-exceptions.json").read_text(
-            encoding="utf-8"
-        )
-    )
-
-
 def test_exception_for_unreviewed_package_fails_closed(monkeypatch) -> None:
-    document = _document()
+    document = _populated_document()
     document["exceptions"][0]["package"] = "requests"
     monkeypatch.setattr(audit.json, "loads", lambda _value: document)
 
@@ -112,7 +143,7 @@ def test_exception_for_unreviewed_package_fails_closed(monkeypatch) -> None:
 
 
 def test_exception_without_any_guard_fails_closed(monkeypatch) -> None:
-    document = _document()
+    document = _populated_document()
     document["exceptions"][0]["forbidden_import_prefixes"] = []
     document["exceptions"][0].pop("forbidden_call_keywords", None)
     monkeypatch.setattr(audit.json, "loads", lambda _value: document)
@@ -121,7 +152,9 @@ def test_exception_without_any_guard_fails_closed(monkeypatch) -> None:
         audit.load_exceptions(ROOT, AS_OF)
 
 
-def test_cryptography_exceptions_retain_import_guards() -> None:
+def test_populated_cryptography_exception_loads_and_retains_import_guards(monkeypatch) -> None:
+    document = _populated_document()
+    monkeypatch.setattr(audit.json, "loads", lambda _value: document)
     records, _ = audit.load_exceptions(ROOT, AS_OF)
     cryptography = [
         record for record in records.values() if record.package == "cryptography"
@@ -170,7 +203,7 @@ def test_call_keyword_guard_ignores_unguarded_calls(tmp_path: Path) -> None:
 
 def test_mismatched_profile_versions_fail_closed(monkeypatch) -> None:
     def mismatched_locks(path: Path) -> dict[str, str]:
-        version = "49.0.0" if path.name == "requirements-dev.lock" else "48.0.1"
+        version = "49.0.0" if path.name == "requirements-dev.lock" else "50.0.2"
         return {"cryptography": version}
 
     monkeypatch.setattr(audit, "_lock_versions", mismatched_locks)
@@ -284,11 +317,15 @@ def test_forwarded_mapping_cannot_hide_guarded_callable(tmp_path, source):
     assert any(audit._matches_call_keyword(call, "write_pdf:xmp_metadata") for call in calls)
 
 
+def test_ci_lockfiles_are_aligned_and_included_in_main_audit() -> None:
+    pip_audit_lock = audit._lock_versions(ROOT / ".github/requirements-pip-audit.lock")
+    assert audit.Version(pip_audit_lock["urllib3"]) >= audit.Version("2.8.0")
+    assert pip_audit_lock["pip-audit"] == audit.PIP_AUDIT_VERSION
 
-def test_x509_exceptions_record_upstream_scanner_range_discrepancy() -> None:
-    by_id = {item["advisory_id"]: item for item in _document()["exceptions"]}
-    for advisory_id in ("PYSEC-2026-3553", "PYSEC-2026-3554"):
-        analysis = by_id[advisory_id]["analysis"]
-        assert "publisher advisory defines the affected range as <=48.0.0" in analysis
-        assert f"pip-audit reports {advisory_id} against 48.0.1" in analysis
-        assert by_id[advisory_id]["forbidden_import_prefixes"] == ["cryptography.x509"]
+    repo_audit_lock = audit._lock_versions(ROOT / ".github/requirements-repository-audit.lock")
+    dev_lock = audit._lock_versions(ROOT / "requirements-dev.lock")
+    assert repo_audit_lock["pyyaml"] == dev_lock["pyyaml"] == "6.0.4"
+
+    script_text = SCRIPT.read_text(encoding="utf-8")
+    assert ".github/requirements-pip-audit.lock" in script_text
+    assert ".github/requirements-repository-audit.lock" in script_text

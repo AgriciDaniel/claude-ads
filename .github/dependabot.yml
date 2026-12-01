@@ -11,6 +11,14 @@ updates:
     labels:
       - dependencies
 
+  - package-ecosystem: pip
+    directory: /plugins/paid-ads
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    labels:
+      - dependencies
+
   # One grouped pull request per month for minor and patch action updates.
   - package-ecosystem: github-actions
     directory: /

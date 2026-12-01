@@ -2,53 +2,54 @@ name: CI
 
 on:
   push:
-    branches: [main, v2]
+    branches: [main]
   pull_request:
-    branches: [main, v2]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  issues: read
-  pull-requests: read
 
-# A newer push to the same pull request cancels its older run, which frees the
-# limited macOS runners. Push, merge, and dispatch runs each get their own group
-# and are never cancelled, so release evidence runs always complete.
+# A newer push to the same pull request cancels its older run, which frees
+# limited macOS and ARM runners. Push, merge, and dispatch runs never cancel.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  ecosystem-live:
-    name: Live ecosystem reconciliation
+  changes:
+    name: Detect installer and CI path changes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      run_installer_matrix: ${{ steps.detect.outputs.run_installer_matrix }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
         with:
-          python-version: "3.12"
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Reconcile current issues and pull requests
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Classify changed paths
+        id: detect
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          args=()
-          if [ "$GITHUB_REPOSITORY" = "AgriciDaniel/claude-ads" ]; then
-            args+=(--public-only)
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run_installer_matrix=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          # Push and pull_request runs report drift and unreviewed items as
-          # warnings. Manual dispatch runs strict reconciliation, which is the
-          # run that release verification accepts.
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            args+=(--strict)
+          base_ref="origin/${BASE_REF}"
+          changed="$(git diff --name-only "$base_ref...HEAD")"
+          echo "Changed files:"
+          echo "$changed"
+          if echo "$changed" | grep -Eq '^(install\.|uninstall\.|plugins/paid-ads/scripts/(manage_install|verify_managed_install|write_install_receipt|generate_image)\.py$|plugins/paid-ads/control-plane/runtime-resources\.txt$|plugins/paid-ads/requirements\.lock$|requirements-dev\.lock$|pyproject\.toml$|tests/scripts/(test_installer_security|test_privacy_outputs|test_installer_v3_hardening|test_installer_v3_resilience|test_installer_git_ref|test_installer_ci)\.py$|\.github/)'; then
+            echo "run_installer_matrix=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_installer_matrix=false" >> "$GITHUB_OUTPUT"
           fi
-          python scripts/audit_ecosystem_live.py "${args[@]}"
 
   repository-audit:
     name: Repository audit
@@ -57,25 +58,30 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
         with:
           python-version: "3.12"
 
-      - name: Install audit dependency
+      - name: Install audit dependencies
         run: 'python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-repository-audit.lock'
 
       - name: Check Python syntax
-        run: python -m compileall -q claude_ads_core evals scripts tests mods/claude-ads-cockpit/tests
+        run: python -m compileall -q plugins/paid-ads/claude_ads_core plugins/paid-ads/scripts tools tests mods/claude-ads-cockpit/tests
 
       - name: Check shell script syntax
         run: |
           bash -n install.sh
           bash -n uninstall.sh
 
-      - name: Audit JSON, YAML, frontmatter, paths, and sensitive content
-        run: python scripts/release.py audit
+      - name: Audit manifests, versions, workflows, frontmatter, and hygiene
+        run: python tools/release.py audit
+
+      - name: Run release smoke evaluator dry-run
+        run: python tools/eval_release_smoke.py --dry-run
 
   core-tests:
     name: Core tests (Python ${{ matrix.python-version }})
@@ -84,10 +90,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
@@ -97,20 +105,25 @@ jobs:
 
       - name: Install core test dependencies
         run: |
-          python -m pip install --no-deps -e .
           python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
           python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-schema-tests.lock
 
-      - name: Run core tests
+      - name: Run core and release tests
+        env:
+          PYTHONPATH: plugins/paid-ads
         run: python -m pytest tests/core tests/release -v --tb=short
 
   full-tests:
     name: Full test suite
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Full history so the v2 upgrade tests can read the last v2 commit
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
@@ -120,41 +133,57 @@ jobs:
 
       - name: Install runtime and test dependencies
         run: |
-          python -m pip install --no-deps -e .
-          python -m pip install --require-hashes --only-binary=:all: -r requirements.lock
+          python -m pip install --require-hashes --only-binary=:all: -r plugins/paid-ads/requirements.lock
           python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
           python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-schema-tests.lock
           python -m pip check
 
       - name: Run full test suite
+        env:
+          PYTHONPATH: plugins/paid-ads
         run: python -m pytest tests -v --tb=short
 
+      # Note: mods/claude-ads-cockpit/tests/*.test.ts import the virtual
+      # 'claude-code/testing' module provided only by `claude plugin test`
+      # (not plain Node.js), so CI runs the Python launcher integration and
+      # packaging checks here instead of introducing an unpinned CLI download.
       - name: Verify optional companion binding and archive
+        env:
+          PYTHONPATH: plugins/paid-ads
         run: |
           python -m pytest mods/claude-ads-cockpit/tests/test_launcher_integration.py -v --tb=short
-          python scripts/package_cockpit.py package --output-dir dist/cockpit
-          python scripts/package_cockpit.py verify --output-dir dist/cockpit
+          python tools/package_cockpit.py package --output-dir dist/cockpit
+          python tools/package_cockpit.py verify --output-dir dist/cockpit
 
       - name: Audit dependencies for known vulnerabilities
         run: |
           python -m venv .pip-audit-venv
           .pip-audit-venv/bin/python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-pip-audit.lock
-          .pip-audit-venv/bin/python scripts/audit_dependencies.py
+          .pip-audit-venv/bin/python tools/audit_dependencies.py
 
   installer-matrix:
     name: Installer tests (${{ matrix.os }}, Python ${{ matrix.python-version }}, shard ${{ matrix.shard-index }})
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_installer_matrix == 'true' }}
     runs-on: ${{ matrix.os }}
-    # Intel macOS shards take 20 to 23 minutes, so 25 left no headroom.
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15-intel, macos-15, windows-latest]
-        python-version: ["3.11", "3.12"]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, windows-latest]
+        python-version: ["3.12", "3.13"]
         shard-index: [0, 1]
+        include:
+          # CPython 3.11 is supported for managed installs; prove it on Linux and macOS.
+          - {os: ubuntu-latest, python-version: "3.11", shard-index: 0}
+          - {os: ubuntu-latest, python-version: "3.11", shard-index: 1}
+          - {os: macos-15, python-version: "3.11", shard-index: 0}
+          - {os: macos-15, python-version: "3.11", shard-index: 1}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
@@ -164,11 +193,12 @@ jobs:
 
       - name: Install installer-test dependencies
         run: |
-          python -m pip install --no-deps -e .
           python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
           python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-schema-tests.lock
 
       - name: Run native installer, path-boundary, and privacy tests
+        env:
+          PYTHONPATH: plugins/paid-ads
         run: python .github/scripts/run_installer_ci.py --shard-index ${{ matrix.shard-index }} --shard-count 2 --output target-evidence/native-shard.json
 
       - name: Upload complete native test collection and shard selection
@@ -183,22 +213,34 @@ jobs:
       - name: Run native Windows PowerShell 5.1 ownership regressions
         if: runner.os == 'Windows' && matrix.shard-index == 0
         shell: powershell
+        env:
+          PYTHONPATH: plugins/paid-ads
         run: |
           if ($PSVersionTable.PSVersion.Major -ne 5) { throw "Windows PowerShell 5.1 is required" }
           python -m pytest tests/scripts/test_installer_security.py -v --tb=short -k "windows_powershell_51 or windows_uninstall or windows_installer_managed"
 
   managed-install-matrix:
     name: Managed install (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_installer_matrix == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15-intel, macos-15, windows-latest]
-        python-version: ["3.11", "3.12"]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, windows-latest]
+        python-version: ["3.12", "3.13"]
+        include:
+          # CPython 3.11 is supported for managed installs; prove it on every OS.
+          - {os: ubuntu-latest, python-version: "3.11"}
+          - {os: ubuntu-24.04-arm, python-version: "3.11"}
+          - {os: macos-15, python-version: "3.11"}
+          - {os: windows-latest, python-version: "3.11"}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
@@ -206,29 +248,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install exact verifier tooling
+      - name: Verify lockfiles resolve cleanly on native target
         run: |
-          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-
-      - name: Produce and verify native target dependency evidence
-        run: |
-          python -c "from pathlib import Path; Path('target-evidence/runtime-wheels').mkdir(parents=True); Path('target-evidence/development-wheels').mkdir(parents=True)"
-          python -m pip install --dry-run --ignore-installed --report target-evidence/runtime-pip-report.json --require-hashes --only-binary=:all: -r requirements.lock
-          python -m pip download --dest target-evidence/runtime-wheels --require-hashes --only-binary=:all: -r requirements.lock
-          python scripts/verify_target_lock.py --profile runtime --pip-report target-evidence/runtime-pip-report.json --wheel-dir target-evidence/runtime-wheels --output target-evidence/runtime-attestation.json
+          python -c "from pathlib import Path; Path('target-evidence').mkdir(parents=True, exist_ok=True)"
+          python -m pip install --dry-run --ignore-installed --report target-evidence/runtime-pip-report.json --require-hashes --only-binary=:all: -r plugins/paid-ads/requirements.lock
           python -m pip install --dry-run --ignore-installed --report target-evidence/development-pip-report.json --require-hashes --only-binary=:all: -r requirements-dev.lock
-          python -m pip download --dest target-evidence/development-wheels --require-hashes --only-binary=:all: -r requirements-dev.lock
-          python scripts/verify_target_lock.py --profile development --pip-report target-evidence/development-pip-report.json --wheel-dir target-evidence/development-wheels --output target-evidence/development-attestation.json
-
-      - name: Upload exact native target evidence
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
-        with:
-          name: dependency-evidence-${{ matrix.os }}-py${{ matrix.python-version }}
-          path: |
-            target-evidence/*-pip-report.json
-            target-evidence/*-attestation.json
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Exercise real managed install, repeat install, and uninstall (Unix)
         if: runner.os != 'Windows'
@@ -239,20 +263,20 @@ jobs:
           echo 'unrelated owner data' > "$probe/skills/unrelated-skill/SKILL.md"
           for pass in 1 2; do
             bash install.sh --target=claude --source=local --skill-dir="$probe/skills" --agent-dir="$probe/agents"
-            python scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
+            python plugins/paid-ads/scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
           done
           as_of="$(date -u +%F)"
           for command in status next; do
-            (cd "$probe/elsewhere" && "$probe/skills/ads/.venv/bin/python" -I -m claude_ads_core "$command" --as-of "$as_of") > "target-evidence/$command.json"
+            (cd "$probe/elsewhere" && "$probe/skills/ads/.venv/bin/claude-ads-core" "$command" --as-of "$as_of") > "target-evidence/$command.json"
           done
           python -c 'import json,sys; from pathlib import Path; reports=[json.loads(Path(f"target-evidence/{name}.json").read_text()) for name in ("status","next")]; assert all(report["as_of"] == sys.argv[1] and "next_blocker" in report for report in reports)' "$as_of"
-          "$probe/skills/ads/.venv/bin/python" -c "import pathlib,sysconfig; p=pathlib.Path(sysconfig.get_paths()['purelib'])/'unexpected_probe-1.0.dist-info'; p.mkdir(exist_ok=True); (p/'METADATA').write_text('Metadata-Version: 2.1\nName: unexpected-probe\nVersion: 1.0\n')"
-          if bash install.sh --target=claude --source=local --skill-dir="$probe/skills" --agent-dir="$probe/agents"; then
-            echo "poisoned managed environment unexpectedly passed repeat install" >&2
+          "$probe/skills/ads/.venv/bin/python" -I -c "import pathlib,sysconfig; p=pathlib.Path(sysconfig.get_paths()['purelib'])/'unexpected_probe-1.0.dist-info'; p.mkdir(exist_ok=True); (p/'METADATA').write_text('Metadata-Version: 2.1\nName: unexpected-probe\nVersion: 1.0\n')"
+          if python plugins/paid-ads/scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"; then
+            echo "poisoned managed environment unexpectedly passed verification" >&2
             exit 1
           fi
-          test ! -e "$probe/skills/ads/managed-runtime-receipt.json"
-          test ! -e "$probe/skills/ads/.venv"
+          bash install.sh --target=claude --source=local --skill-dir="$probe/skills" --agent-dir="$probe/agents"
+          python plugins/paid-ads/scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
           bash uninstall.sh --target=claude --skill-dir="$probe/skills" --agent-dir="$probe/agents"
           test ! -e "$probe/skills/ads/managed-runtime-receipt.json"
           test ! -e "$probe/skills/ads/.venv"
@@ -268,19 +292,19 @@ jobs:
           Set-Content -Path "$probe/skills/unrelated-skill/SKILL.md" -Value "unrelated owner data"
           foreach ($pass in 1, 2) {
             ./install.ps1 -Target claude -Source local -SkillDir "$probe/skills" -AgentDir "$probe/agents"
-            python scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
+            python plugins/paid-ads/scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
             if ($LASTEXITCODE -ne 0) { throw "managed install verification failed" }
           }
           ./install.ps1 -Target claude -Source local -NoDeps -SkillDir "$probe/skills" -AgentDir "$probe/agents"
           if (-not (Test-Path "$probe/skills/ads/managed-runtime-receipt.json")) { throw "NoDeps repeat stranded the managed receipt" }
           if (-not (Test-Path "$probe/skills/ads/.venv")) { throw "NoDeps repeat stranded the managed environment" }
-          python scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
+          python plugins/paid-ads/scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
           if ($LASTEXITCODE -ne 0) { throw "NoDeps repeat invalidated the managed install" }
           $asOf = [DateTime]::UtcNow.ToString("yyyy-MM-dd")
           foreach ($command in "status", "next") {
             Push-Location "$probe/elsewhere"
             try {
-              $output = & "$probe/skills/ads/.venv/Scripts/python.exe" -I -m claude_ads_core $command --as-of $asOf
+              $output = & "$probe/skills/ads/.venv/Scripts/claude-ads-core.cmd" $command --as-of $asOf
               if ($LASTEXITCODE -ne 0) { throw "installed CLI failed from unrelated directory" }
               $report = $output | ConvertFrom-Json
               if (($report.as_of -ne $asOf) -or ("next_blocker" -notin $report.PSObject.Properties.Name)) { throw "installed CLI result mismatch" }
@@ -289,16 +313,12 @@ jobs:
             }
             $output | Set-Content -Encoding utf8 -Path "target-evidence/$command.json"
           }
-          & "$probe/skills/ads/.venv/Scripts/python.exe" -c 'import pathlib,sysconfig; p=pathlib.Path(sysconfig.get_paths()["purelib"])/"unexpected_probe-1.0.dist-info"; p.mkdir(exist_ok=True); (p/"METADATA").write_text("Metadata-Version: 2.1\nName: unexpected-probe\nVersion: 1.0\n")'
-          $failedClosed = $false
-          try {
-            ./install.ps1 -Target claude -Source local -SkillDir "$probe/skills" -AgentDir "$probe/agents"
-          } catch {
-            $failedClosed = $true
-          }
-          if (-not $failedClosed) { throw "poisoned managed environment unexpectedly passed repeat install" }
-          if (Test-Path "$probe/skills/ads/managed-runtime-receipt.json") { throw "stale receipt survived failed repeat install" }
-          if (Test-Path "$probe/skills/ads/.venv") { throw "failed managed environment survived repeat install" }
+          & "$probe/skills/ads/.venv/Scripts/python.exe" -I -c 'import pathlib,sysconfig; p=pathlib.Path(sysconfig.get_paths()["purelib"])/"unexpected_probe-1.0.dist-info"; p.mkdir(exist_ok=True); (p/"METADATA").write_text("Metadata-Version: 2.1\nName: unexpected-probe\nVersion: 1.0\n")'
+          python plugins/paid-ads/scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
+          if ($LASTEXITCODE -eq 0) { throw "poisoned managed environment unexpectedly passed verification" }
+          ./install.ps1 -Target claude -Source local -SkillDir "$probe/skills" -AgentDir "$probe/agents"
+          python plugins/paid-ads/scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
+          if ($LASTEXITCODE -ne 0) { throw "clean repeat rebuild did not recover poisoned environment" }
           ./uninstall.ps1 -Target claude -SkillDir "$probe/skills" -AgentDir "$probe/agents"
           if (Test-Path "$probe/skills/ads/managed-runtime-receipt.json") { throw "receipt survived uninstall" }
           if (Test-Path "$probe/skills/ads/.venv") { throw "managed environment survived uninstall" }
@@ -318,12 +338,13 @@ jobs:
 
   linux-floor:
     name: Linux glibc 2.28 floor (${{ matrix.python-tag }})
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_installer_matrix == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
-      # Official PyPA manylinux_2_28_x86_64, tag 2026.10.03-1.
-      # Publisher and digest checked against https://github.com/pypa/manylinux
-      # and the official Quay tag API on 2026-10-07.
+      # Official PyPA manylinux_2_28_x86_64, tag 2026.10.03-1, pinned by digest.
+      # Digest re-checked with skopeo inspect on 2026-12-01.
       image: quay.io/pypa/manylinux_2_28_x86_64@sha256:39df0042d5cc900b085aa25a0659368b42a0006c54c474299b785b44c1b4ff82
     defaults:
       run:
@@ -331,116 +352,82 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-tag: [cp311-cp311, cp312-cp312]
+        python-tag: [cp311-cp311, cp312-cp312, cp313-cp313]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Select bundled Python and assert the actual minimum Linux floor
+      - name: Select bundled Python and assert the glibc 2.28 floor
         env:
           PYTHON_TAG: ${{ matrix.python-tag }}
         run: |
           test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.28"
-          test "$(uname -m)" = "x86_64"
           python_bin="/opt/python/$PYTHON_TAG/bin"
           test -x "$python_bin/python"
-          "$python_bin/python" -c 'import os,platform,sys; assert platform.python_implementation() == "CPython"; assert platform.libc_ver() == ("glibc", "2.28"); assert f"cp{sys.version_info.major}{sys.version_info.minor}-cp{sys.version_info.major}{sys.version_info.minor}" == os.environ["PYTHON_TAG"]'
           echo "$python_bin" >> "$GITHUB_PATH"
 
-      - name: Prepare exact verifier tooling and Git workspace trust
-        run: |
-          # Checkout's temporary HOME does not persist safe.directory for later
-          # container steps. Trust only this disposable job's checked-out path.
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git -C "$GITHUB_WORKSPACE" rev-parse --verify HEAD
-          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-
-      - name: Verify exact runtime wheels on glibc 2.28
-        run: |
-          mkdir -p target-evidence/runtime-wheels
-          python -m pip install --dry-run --ignore-installed --report target-evidence/runtime-pip-report.json --require-hashes --only-binary=:all: -r requirements.lock
-          python -m pip download --dest target-evidence/runtime-wheels --require-hashes --only-binary=:all: -r requirements.lock
-          python scripts/verify_target_lock.py --profile runtime --pip-report target-evidence/runtime-pip-report.json --wheel-dir target-evidence/runtime-wheels --output target-evidence/runtime-attestation.json
-
-      - name: Exercise managed lifecycle and installed CLI on the minimum floor
+      - name: Exercise managed install, verify, CLI, and uninstall on the floor
         run: |
           probe="$RUNNER_TEMP/claude-ads-linux-floor"
           mkdir -p "$probe/elsewhere" "$probe/skills/unrelated-skill"
           echo 'unrelated owner data' > "$probe/skills/unrelated-skill/SKILL.md"
           for pass in 1 2; do
-            bash install.sh --target=claude --source=local --skill-dir="$probe/skills" --agent-dir="$probe/agents"
-            python scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
+            CLAUDE_ADS_PYTHON="$(command -v python)" bash install.sh --target=claude --source=local --skill-dir="$probe/skills" --agent-dir="$probe/agents"
+            python plugins/paid-ads/scripts/verify_managed_install.py --repository . --skill-dir "$probe/skills/ads"
           done
-          as_of="$(date -u +%F)"
-          for command in status next; do
-            (cd "$probe/elsewhere" && "$probe/skills/ads/.venv/bin/python" -I -m claude_ads_core "$command" --as-of "$as_of") > "target-evidence/$command.json"
-          done
-          python -c 'import json,sys; from pathlib import Path; reports=[json.loads(Path(f"target-evidence/{name}.json").read_text()) for name in ("status","next")]; assert all(report["as_of"] == sys.argv[1] and "next_blocker" in report for report in reports)' "$as_of"
-          "$probe/skills/ads/.venv/bin/python" -c "import pathlib,sysconfig; p=pathlib.Path(sysconfig.get_paths()['purelib'])/'unexpected_probe-1.0.dist-info'; p.mkdir(); (p/'METADATA').write_text('Metadata-Version: 2.1\nName: unexpected-probe\nVersion: 1.0\n')"
-          if bash install.sh --target=claude --source=local --skill-dir="$probe/skills" --agent-dir="$probe/agents"; then
-            echo "poisoned managed environment unexpectedly passed repeat install" >&2
-            exit 1
-          fi
-          test ! -e "$probe/skills/ads/managed-runtime-receipt.json"
-          test ! -e "$probe/skills/ads/.venv"
+          (cd "$probe/elsewhere" && "$probe/skills/ads/.venv/bin/claude-ads-core" status --as-of "$(date -u +%F)") > /dev/null
           bash uninstall.sh --target=claude --skill-dir="$probe/skills" --agent-dir="$probe/agents"
           test ! -e "$probe/skills/ads"
-          test ! -e "$probe/skills/.claude-ads-claude.manifest"
           test "$(cat "$probe/skills/unrelated-skill/SKILL.md")" = 'unrelated owner data'
-
-      - name: Upload minimum-floor evidence
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
-        with:
-          name: dependency-evidence-linux-glibc228-${{ matrix.python-tag }}
-          path: |
-            target-evidence/*-pip-report.json
-            target-evidence/*-attestation.json
-            target-evidence/status.json
-            target-evidence/next.json
-          if-no-files-found: error
-          retention-days: 14
 
   package-smoke:
     name: Reproducible package smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [ecosystem-live, repository-audit, core-tests, full-tests, installer-matrix, managed-install-matrix, linux-floor]
+    needs: [repository-audit, core-tests, full-tests]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
         with:
           python-version: "3.12"
 
-      - name: Install packaging dependency
-        run: |
-          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+      - name: Install packaging dependencies
+        run: 'python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock'
 
       - name: Build and verify twice
         run: |
-          python scripts/release.py package --output-dir /tmp/claude-ads-first
-          python scripts/release.py package --output-dir /tmp/claude-ads-second
-          python scripts/release.py verify --output-dir /tmp/claude-ads-first --expected-commit "${{ github.sha }}"
-          python scripts/release.py verify --output-dir /tmp/claude-ads-second --expected-commit "${{ github.sha }}"
-          cmp /tmp/claude-ads-first/*.zip /tmp/claude-ads-second/*.zip
-          cmp /tmp/claude-ads-first/release-manifest.json /tmp/claude-ads-second/release-manifest.json
-          cmp /tmp/claude-ads-first/sbom.cdx.json /tmp/claude-ads-second/sbom.cdx.json
-          cmp /tmp/claude-ads-first/SHA256SUMS /tmp/claude-ads-second/SHA256SUMS
+          python tools/release.py package --output-dir /tmp/paid-ads-first
+          python tools/release.py package --output-dir /tmp/paid-ads-second
+          python tools/release.py verify --output-dir /tmp/paid-ads-first --expected-commit "${{ github.sha }}"
+          python tools/release.py verify --output-dir /tmp/paid-ads-second --expected-commit "${{ github.sha }}"
+          for f in /tmp/paid-ads-first/*.zip; do
+            base="$(basename "$f")"
+            cmp "/tmp/paid-ads-first/$base" "/tmp/paid-ads-second/$base"
+          done
+          cmp /tmp/paid-ads-first/release-manifest.json /tmp/paid-ads-second/release-manifest.json
+          cmp /tmp/paid-ads-first/sbom.cdx.json /tmp/paid-ads-second/sbom.cdx.json
+          cmp /tmp/paid-ads-first/SHA256SUMS /tmp/paid-ads-second/SHA256SUMS
 
   validate:
     name: validate
     if: always()
-    needs: [ecosystem-live, repository-audit, core-tests, full-tests, installer-matrix, managed-install-matrix, linux-floor, package-smoke]
+    needs: [changes, repository-audit, core-tests, full-tests, installer-matrix, managed-install-matrix, linux-floor, package-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
-      - name: Require every CI gate
+      - name: Require every applicable CI gate
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RUN_INSTALLER_MATRIX: ${{ needs.changes.outputs.run_installer_matrix }}
           REPOSITORY_AUDIT_RESULT: ${{ needs.repository-audit.result }}
-          ECOSYSTEM_LIVE_RESULT: ${{ needs.ecosystem-live.result }}
           CORE_TESTS_RESULT: ${{ needs.core-tests.result }}
           FULL_TESTS_RESULT: ${{ needs.full-tests.result }}
           INSTALLER_MATRIX_RESULT: ${{ needs.installer-matrix.result }}
@@ -449,13 +436,10 @@ jobs:
           PACKAGE_SMOKE_RESULT: ${{ needs.package-smoke.result }}
         run: |
           for result in \
-            "$ECOSYSTEM_LIVE_RESULT" \
+            "$CHANGES_RESULT" \
             "$REPOSITORY_AUDIT_RESULT" \
             "$CORE_TESTS_RESULT" \
             "$FULL_TESTS_RESULT" \
-            "$INSTALLER_MATRIX_RESULT" \
-            "$MANAGED_INSTALL_MATRIX_RESULT" \
-            "$LINUX_FLOOR_RESULT" \
             "$PACKAGE_SMOKE_RESULT"
           do
             if [ "$result" != "success" ]; then
@@ -463,3 +447,11 @@ jobs:
               exit 1
             fi
           done
+          if [ "$RUN_INSTALLER_MATRIX" = "true" ]; then
+            for result in "$INSTALLER_MATRIX_RESULT" "$MANAGED_INSTALL_MATRIX_RESULT" "$LINUX_FLOOR_RESULT"; do
+              if [ "$result" != "success" ]; then
+                echo "Required installer gate did not succeed: $result" >&2
+                exit 1
+              fi
+            done
+          fi

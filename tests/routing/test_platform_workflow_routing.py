@@ -1,7 +1,7 @@
 """Metadata-level collision tests for platform and lifecycle routing.
 
 These are deterministic guards around skill descriptions. Model-level forward
-evaluations remain a separate release gate.
+evaluations remain a separate release gate via tools/eval_release_smoke.py.
 """
 
 from __future__ import annotations

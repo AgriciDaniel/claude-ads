@@ -125,3 +125,22 @@ export function areaRows(findings) {
     .filter(row => row.pass + row.fail + row.unknown > 0)
     .sort((a, b) => (b.fail - a.fail) || (b.unknown - a.unknown) || a.area.localeCompare(b.area));
 }
+
+export function money(amount, currency) {
+  if (!Number.isFinite(amount)) return '';
+  const formatted = amount >= 1000 ? Math.round(amount).toLocaleString('en-US') : amount.toFixed(amount % 1 === 0 ? 0 : 2);
+  return currency ? `${currency} ${formatted}` : formatted;
+}
+
+// Operator insights (wasted spend + Platform vs Blended MER) projected from validated snapshot data.
+export function operatorInsights(snapshot) {
+  const oi = snapshot?.operator_insights;
+  if (!oi) return null;
+  const waste = oi.top_wasted_spend;
+  const mer = oi.mer_summary;
+  const hasWaste = Boolean(waste && waste.items.length > 0);
+  const hasMer = Boolean(mer);
+  const mixedNote = waste?.mixed_currency_note || null;
+  if (!hasWaste && !hasMer && !mixedNote) return null;
+  return { hasWaste, hasMer, mixedNote, waste, mer };
+}

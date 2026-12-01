@@ -1,0 +1,7 @@
+﻿Search terms report
+"November 1, 2026 - November 30, 2026"
+Search term,Match type,Added/Excluded,Campaign,Ad group,Keyword,Clicks,Impr.,Currency code,Cost,Conv.,Conv. value
+buy running shoes,Exact match,Added,Shoes US,Running,[buy running shoes],40,900,USD,120.00,0.00,0.00
+free shoes,Broad match,None,Shoes US,Running,running shoes,25,700,USD,60.00,0.00,0.00
+running shoes,Phrase match,None,Shoes US,Running,"""running shoes""",80,2000,USD,200.00,12.00,1200.00
+Total: Search terms,,,,,,145,3600,USD,380.00,12.00,1200.00

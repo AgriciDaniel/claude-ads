@@ -1,7 +1,7 @@
 // Overview: where the run is, what needs the person, and what to press next.
 // Drawn to fit ctx.budget lines. The most useful sections get room first; the rest give way.
 import { platformName, plural, say, when } from '../lexicon.mjs';
-import { allScoresOff, areaRows, byAttention, counts, coverage, platforms, resultCounts, scoreLine, statusTone, verdict } from '../model.mjs';
+import { allScoresOff, areaRows, byAttention, counts, coverage, money, operatorInsights, platforms, resultCounts, scoreLine, statusTone, verdict } from '../model.mjs';
 import { fitList, pack } from '../pack.mjs';
 import { toneOf } from '../theme.mjs';
 import { coverageRing } from '../svg.mjs';
@@ -134,6 +134,61 @@ export function overview(kit, ctx) {
         }
         if (more) out.push(kit.button('see-findings', `See all ${snapshot.findings.length} checks`, undefined, () => ctx.go('Evidence'), { plain: true }));
         return out;
+      },
+    });
+  }
+
+  const insights = operatorInsights(snapshot);
+  if (insights) {
+    const wasteItems = insights.hasWaste ? insights.waste.items : [];
+    const wantLines = 1 + (insights.hasMer ? 1 : 0) + (insights.mixedNote ? 1 : 0) + Math.min(3, wasteItems.length) + (wasteItems.length > 3 ? 1 : 0);
+    blocks.push({
+      pri: 5, need: 2, want: wantLines,
+      build: n => {
+        const out = [kit.heading(
+          'Operator insights',
+          insights.hasWaste && insights.waste.total_wasted_spend !== null && insights.waste.total_wasted_spend > 0
+            ? `${money(insights.waste.total_wasted_spend, insights.waste.currency)} bleed`
+            : insights.mixedNote
+              ? 'Mixed currencies'
+              : undefined,
+        )];
+        let left = n - 1;
+        if (insights.mixedNote && left > 0) {
+          out.push(kit.hint(cut(insights.mixedNote, room), { wrap: 'truncate-end' }));
+          left -= 1;
+        }
+        if (insights.hasMer && left > 0) {
+          const m = insights.mer;
+          const parts = [
+            { text: 'Blended MER ', bold: true },
+            { text: m.blended_mer === null ? 'n/a' : `${m.blended_mer}x`, tone: m.overclaim_flag ? 'warn' : 'ok', bold: true },
+            { text: `spend ${money(m.spend, m.currency)}`, dim: true },
+            { text: `plat rev ${money(m.platform_revenue, m.currency)}`, dim: true },
+            { text: `biz rev ${money(m.business_revenue, m.currency)}`, dim: true },
+            ...(m.overclaim_flag ? [{ text: 'overclaim', tone: 'warn', bold: true }] : []),
+          ];
+          out.push(kit.line(parts, { gap: 1, wrap: 'truncate-end' }));
+          left -= 1;
+        }
+        if (wasteItems.length && left > 0) {
+          const { shown: count, more } = fitList(wasteItems.length, left);
+          const rowsData = wasteItems.slice(0, count).map(item => {
+            const k = say('wasteKind', item.kind);
+            return [
+              { text: cut(item.label, Math.max(12, Math.floor(kit.width * 0.45))), bold: true },
+              { text: k.word, tone: k.tone },
+              { text: item.spend > 0 ? money(item.spend, item.currency) : '0 impr', dim: item.spend === 0 },
+            ];
+          });
+          out.push(kit.table(
+            [{ head: 'Waste', grow: true }, { head: 'Type', max: 18 }, { head: 'Spend', max: 12, align: 'right' }],
+            rowsData,
+            { header: false },
+          ));
+          if (more && out.length < n) out.push(kit.hint(`+ ${wasteItems.length - count} more waste items`));
+        }
+        return out.slice(0, n);
       },
     });
   }

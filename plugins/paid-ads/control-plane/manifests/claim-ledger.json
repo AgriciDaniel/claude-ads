@@ -1,0 +1,1074 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-01",
+  "claims": [
+    {
+      "id": "CLM-0001",
+      "statement": "The v1.8.1 baseline contains 22 focused sub-skills, 11 agent prompts, and dedicated skill surfaces for eight named advertising platforms.",
+      "scope": "repository inventory at git commit 86690b6",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "claude-ads-v181-tree"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "repository-maintainers",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0002",
+      "statement": "Claude Ads v2 targets first-class contracts for twelve named advertising platforms and cross-platform paid-media workflows.",
+      "scope": "v2 product decision, not a current capability claim",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "claude-ads-product-contract"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "product-owner",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0003",
+      "statement": "Claude Ads v2 is read-only by default and requires capability-specific approval and rollback controls before any account write.",
+      "scope": "v2 safety decision",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "claude-ads-product-contract"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "security-owner",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0006",
+      "statement": "The v2 generic CSV adapter normalizes the documented portable export shape for all twelve target platforms, with one sanitized fixture per platform and a parameterized contract test; it does not provide native live API access or writes.",
+      "scope": "portable CSV export ingestion at git commit 8639529",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "claude-ads-v2-export-adapter"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "adapter-owner",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0007",
+      "statement": "Google Ads treats a primary conversion action as biddable only when a campaign uses the goal containing that action. Secondary actions are observation-only except that a secondary action included in a custom goal is used for bidding when that custom goal is selected. In Google Ads API v26 (2026-10-14; v26.1 2026-10-28; v26.2 2026-11-11), Enhanced Conversions status uses Customer.enablement_setting and Customer.effective_enablement_setting (ON/OFF, MCC-aware) after removal of enhanced_conversions_for_leads_enabled. Legacy API upload restrictions (Customer Match 2026-04-01, OCI/EC for Leads 2026-06-15, IP/session attributes February 2026) direct pipelines to Data Manager API (datamanager.googleapis.com) alongside first-party Google Tag Gateway. API v21 (2026-08-05) and v22 (2026-10-07) are sunset; v23 sunsets February 2027.",
+      "scope": "Google Ads API v26/v26.2 conversion goals, Enhanced Conversions, Data Manager API, and API lifecycle verified 2026-11-27",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-api-official",
+        "google-ads-conversion-goals-official",
+        "google-ads-enhanced-conversions-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "google-evidence-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0008",
+      "statement": "Meta Conversions API connects website, app, business messaging, and offline event data to Meta and can operate alongside Meta Pixel and other connection channels. Verify receipt, matching, and deduplication in current setup diagnostics; consent remains implementation-specific.",
+      "scope": "Meta runtime measurement controls; no universal performance lift or EMQ threshold is asserted",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "meta-conversions-api-official",
+        "meta-capi-deduplication-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "meta-evidence-owner",
+      "notes": "2026-10-07: Exact substantive public official documentation independently verified in a normal browser render after text retrieval failed. 2026-10-12: Pixel redundancy and deduplication wording verified on the deduplication page. This establishes documentation support only, not an authenticated account request or account health.",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0009",
+      "statement": "LinkedIn supports conversion measurement through Insight Tag, Conversions API, and CSV sources, and documents event-ID deduplication when browser and server sources are used together.",
+      "scope": "LinkedIn runtime measurement controls; access, permissions, version, and account eligibility remain discoverable inputs",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "linkedin-marketing-api-official",
+        "linkedin-conversion-tracking-official",
+        "linkedin-conversions-api-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "linkedin-evidence-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0010",
+      "statement": "TikTok supports website measurement through Pixel, Events API, or both, and recommends deduplication when Pixel and Events API send the same business event.",
+      "scope": "TikTok runtime measurement controls; market, objective, event, and account eligibility remain discoverable inputs",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "tiktok-events-api-official",
+        "tiktok-pixel-official",
+        "tiktok-event-deduplication-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "tiktok-evidence-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0011",
+      "statement": "Microsoft Advertising uses UET for website conversion tracking and offers a documented server-side Conversions API (POST https://capi.uet.microsoft.com/v1/{tagId}/events, up to 1,000 events per batch) with a public payload schema, partner integrations, UET deduplication through a shared eventId, and an optional event-level adStorageConsent field (G granted, D denied; events default to granted, and D events are not used for advertising, attribution, or retargeting). Microsoft documents Google Ads import mappings requiring post-import validation and supports the Api-Revision header on REST requests. SOAP integrations, including access to API features and enhancements, remain supported through January 31, 2027; full SOAP deprecation is scheduled for that date.",
+      "scope": "Microsoft runtime measurement, CAPI consent field, import, and SOAP/REST lifecycle verified 2026-12-01; UET Consent Mode help page not re-verified",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "microsoft-advertising-api-official",
+        "microsoft-uet-official",
+        "microsoft-conversions-api-official",
+        "microsoft-google-import-official",
+        "microsoft-ads-soap-rest-migration-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "microsoft-evidence-owner",
+      "contradiction": "The prior October 1, 2026 REST-only feature claim is superseded by the September 30 Microsoft migration guidance.",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-01-31",
+      "notes": "2026-12-01: the cited UET guide does not document Consent Mode or ad_storage, so the earlier UET Consent Mode clause was replaced by the documented CAPI adStorageConsent field (CAPI page updated 2026-10-29)."
+    },
+    {
+      "id": "CLM-0012",
+      "statement": "The Google Ads API supports fetching and reporting on existing Video campaigns and their criteria, but does not support creating new Video campaigns or updating existing ones.",
+      "scope": "Google Ads API Video campaign surface checked 2026-10-07; v24 VideoResponsiveAdInfo mutability, Google Ads scripts and Demand Gen are separate surfaces.",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "youtube-google-ads-video-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "youtube-evidence-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0013",
+      "statement": "Apple publishes an Apple Ads API developer surface whose current functionality and access requirements must be verified before use. Apple marks the Campaign Management API (v5 endpoints) as deprecated with a hard shutoff on January 26, 2027 and points to the Apple Ads Platform API (api.ads.apple.com/v1/) as the replacement.",
+      "scope": "Apple Ads API deprecation banner and successor API entry point verified 2026-11-27; no live capability is claimed",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "apple-ads-api-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "apple-evidence-owner",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-01-26"
+    },
+    {
+      "id": "CLM-0014",
+      "statement": "Amazon states that its Ads API supports programmatic campaign management and advertising-activity reporting, subject to an application and approval process. Amazon documents Unified Reporting under Ads API v1 alongside a scheduled June 30, 2027 shutoff for Reporting API v3.",
+      "scope": "Amazon Ads API overview and reporting lifecycle verified 2026-11-27; no live adapter or account access is implied",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "amazon-ads-api-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "amazon-evidence-owner",
+      "freshness_tier": "api_policy",
+      "sunset_date": "2027-06-30"
+    },
+    {
+      "id": "CLM-0015",
+      "statement": "Reddit documents standard and custom conversion events sent through Reddit Pixel or Conversions API and requires event deduplication when both paths send the same event.",
+      "scope": "Reddit website conversion-event measurement guidance",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "reddit-business-help"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "reddit-evidence-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0016",
+      "statement": "Pinterest documents a server-to-server Conversions API for web, in-app, and offline events and requires event-ID deduplication when used with Pinterest Tag or an MMP.",
+      "scope": "Pinterest conversion-measurement guidance; broader Pinterest API access is separate",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "pinterest-conversions-api"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "pinterest-evidence-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0017",
+      "statement": "Snap documents a Marketing API surface covering campaign management, creatives, audiences, targeting, reporting, and server-to-server conversion events, with separate access onboarding.",
+      "scope": "Snap Marketing API documentation entry point; no configured account access is implied",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "snap-marketing-api"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "snapchat-evidence-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0018",
+      "statement": "X documents website conversion tracking through X Pixel or Conversions API (with twclid click-ID and event deduplication) on Ads API v12 (ads-api.x.com/12/) for attribution, optimization, audience, and campaign-reporting use, subject to its terms and applicable consent obligations. Automated fetches to help.x.com return HTTP 403, so policy and conversion help pages require manual browser verification.",
+      "scope": "X Ads API v12 and website conversion tracking verified 2026-11-27; app and offline measurement remain outside this claim",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "x-conversion-tracking"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "x-evidence-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0100",
+      "statement": "Google responsive search ads accept up to 15 headlines and four descriptions, and headline fields support up to 30 characters.",
+      "scope": "Google Ads RSA documentation retrieved 2026-08-25",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-rsa-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0101",
+      "statement": "Microsoft responsive search ads accept up to 15 headlines and four descriptions.",
+      "scope": "Microsoft Advertising v13 RSA schema retrieved 2026-08-25",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "microsoft-ad-types-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0102",
+      "statement": "Google identifies Target CPA, Target ROAS, Maximize conversions, and Maximize conversion value as Smart Bidding strategies that optimize at auction time, and documents Smart Bidding Exploration on Shopping and Performance Max campaigns with product feeds.",
+      "scope": "Google Ads Smart Bidding and Smart Bidding Exploration verified 2026-11-27; labels and eligibility vary by campaign type",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-smart-bidding-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0103",
+      "statement": "Google advises setting Target ROAS and Target CPA from business goals and historical performance and evaluating target changes over conversion cycles; an overly aggressive target may restrict traffic. Following Google's August 17, 2026 Smart Bidding update, 'Limited by budget' Target CPA and Target ROAS campaigns bid strictly to hit the configured target rather than loosening targets to spend remaining budget.",
+      "scope": "Google Target CPA/ROAS and post-August 17, 2026 budget-limited Smart Bidding behavior verified 2026-11-27; not a guaranteed outcome",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-target-roas-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0104",
+      "statement": "Google's consent-mode pages word the modeling click threshold differently. The modeling page gives a daily threshold of 700 ad clicks over a seven-day period per country and domain grouping, and the verification page gives 700 ad clicks over 7 days for a domain and country grouping without the word daily. A third page lists 100 clicks per day per country and domain grouping for basic consent mode only. Google does not reconcile these figures, so they stay unreconciled. The separate impact-results page says additional volume and modeling thresholds apply without publishing another numeric click threshold. The active setup and current diagnostics remain controlling evidence.",
+      "scope": "Google consent-mode modeling eligibility and impact-results surfaces; wording varies by page and no unpublished threshold is inferred",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-consent-modeling-official",
+        "google-consent-modeling-improvement-official",
+        "google-consent-mode-verification-official",
+        "google-consent-mode-improve-modeling-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0105",
+      "statement": "TikTok recommends Pixel plus Events API with event deduplication for web conversion clients.",
+      "scope": "TikTok web conversion measurement guidance",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "tiktok-events-api-official",
+        "tiktok-event-deduplication-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0106",
+      "statement": "EU AI Act Article 50 transparency obligations apply from 2 August 2026, with obligations depending on provider/deployer role and output type. Regulation (EU) 2026/1744 (Digital Omnibus on AI, Official Journal 24 July 2026) set a limited grace period ending 2 December 2026 for providers of generative systems placed on the market before 2 August 2026 to comply with the Article 50(2) marking obligation; from that date the grace period has ended and Article 50(2) applies to those systems too. The same regulation adds Article 5 prohibitions on AI systems used to generate non-consensual intimate imagery or child sexual abuse material that apply from 2 December 2026, and moves Annex III high-risk obligations to 2 December 2027.",
+      "scope": "EU AI Act Article 50, the added Article 5 prohibitions, and the Annex III date; final applicability remains fact-specific",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "eu-ai-act-article-50-official",
+        "eu-ai-act-article-50-faq-official",
+        "eu-digital-omnibus-ai-regulation-2026-1744-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "cliff",
+      "notes": "2026-12-01: Article 5 and Annex III dates come from the findings file (EUR-Lex ELI and Commission FAQ updated 2026-07-24) and were cross-checked against published law-firm summaries; a direct EUR-Lex fetch was blocked on 2026-12-01, so recheck the operative text at the next refresh. sunset_date removed because the grace period ends 2 December 2026; one more cliff recheck, then move to api_policy."
+    },
+    {
+      "id": "CLM-0107",
+      "statement": "The European Commission's DSA overview says ads must be identifiable and provide information about who placed them and why they are shown.",
+      "scope": "DSA platform duties; obligations vary by service type",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "eu-dsa-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0108",
+      "statement": "CPPA distinguishes adopted regulation packages from proposed rulemaking; effective text must be checked for applicability.",
+      "scope": "California privacy regulation status page",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "cppa-regulations-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0109",
+      "statement": "HHS says HIPAA-regulated entities must assess tracking technologies when collected or disclosed information includes PHI, and its page records a court-vacated portion of earlier guidance.",
+      "scope": "HIPAA covered entities and business associates; applicability remains fact-specific",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "hhs-tracking-guidance-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0110",
+      "statement": "FTC guidance requires context-appropriate analysis of clear material-connection disclosures and substantiation or disclosure for non-typical testimonial results.",
+      "scope": "US endorsement guidance, not a safe harbor",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "ftc-endorsement-guides-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0111",
+      "statement": "The official googleads/google-ads-mcp server is write-capable. Alongside read tools (search, resource metadata, accessible-customer discovery), it exposes guarded mutation tools (create_asset, upload_video_asset, manage_labels, manage_label_associations) via a Propose & Confirm checksum workflow, with all tools enabled by default unless restricted via tools_config.yaml. This documents upstream server capabilities, not an enabled Claude Ads mutation path.",
+      "scope": "Upstream googleads/google-ads-mcp repository verified 2026-11-27; all write tools remain disabled by default in paid-ads",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-mcp-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0112",
+      "statement": "Amazon announced on 2026-02-02 its Ads MCP Server as an open beta, available to Amazon Ads partners with active API credentials, translating natural-language requests into Amazon Ads API calls that include write actions such as creating, updating, or deleting campaigns.",
+      "scope": "Amazon provider announcement; partner eligibility and account-specific availability apply, and no installed capability is implied",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "amazon-ads-mcp-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0113",
+      "statement": "TikTok announced an Ads MCP interface and Ads Skills for campaign and insight workflows.",
+      "scope": "TikTok provider announcement; no installed or live capability implied",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "tiktok-ads-mcp-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0114",
+      "statement": "Microsoft's current Advertising MCP page documents setup and read-oriented live campaign-data querying and audit workflows.",
+      "scope": "Provider page; availability and configured access must be verified per environment and account",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "microsoft-ads-mcp-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0115",
+      "statement": "Meta describes Andromeda as the retrieval stage in a multi-stage ads recommendation system.",
+      "scope": "Meta-authored architecture description",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "meta-andromeda-engineering-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0116",
+      "statement": "Meta describes GEM as the central ads recommendation foundation model, documents a multi-stage sequence architecture within GEM, and describes Meta Lattice as consolidating ranking across additional Facebook surfaces.",
+      "scope": "Meta-authored architecture descriptions through August 2026; performance claims excluded",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "meta-ai-ads-ranking-official",
+        "meta-gem-training-official",
+        "meta-sequence-ranking-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0201",
+      "statement": "Google Ads API v26 campaign reporting exposes the versioned field metadata used by the Google and YouTube native campaign projections, plus segments.ad_network_type channel performance reporting for Performance Max (including ad_using_product_data and ad_using_video); VIDEO routing remains a separate platform guard.",
+      "scope": "Exact fields and VIDEO routing implemented by google-ads-api-campaign-daily-v1 and youtube-google-ads-api-video-campaign-daily-v1",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-campaign-fields-official",
+        "youtube-google-ads-video-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "native-export-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0202",
+      "statement": "Meta Ads Insights supports campaign-level reporting with account_id, campaign_id, campaign_name, date_start, date_stop, and spend. Using time_increment=1 yields one-day slices. The actions field is a list of AdsActionStats and remains outside the narrow scalar projection.",
+      "scope": "meta-marketing-api-insights-campaign-daily-v1 only",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "meta-insights-reporting-official",
+        "meta-campaign-insights-reference-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "native-export-owner",
+      "notes": "2026-10-07: Exact substantive public official documentation independently verified in a normal browser render after text retrieval failed. This establishes documentation support only, not an authenticated account request or account health.",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0203",
+      "statement": "LinkedIn adAnalytics campaign-pivot reporting provides daily date range, campaign URN, local cost, and external website conversion fields used by the native projection.",
+      "scope": "linkedin-ad-analytics-campaign-daily-v1 with CAMPAIGN pivot",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "linkedin-ad-analytics-reporting-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "native-export-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0204",
+      "statement": "TikTok API for Business v1.3 synchronous BASIC reporting accepts service_type=AUCTION and data_level=AUCTION_AD. Its v1.3 dimensions and metrics document advertiser_id, campaign_id, ad_id_v2, stat_time_day, campaign_name, ad_name, spend, and conversion, where conversion counts the selected optimization event.",
+      "scope": "tiktok-integrated-report-ad-daily-v1 only",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "tiktok-integrated-reporting-official",
+        "tiktok-basic-report-dimensions-v13-official",
+        "tiktok-basic-report-metrics-v13-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "native-export-owner",
+      "notes": "2026-10-07: Exact substantive public official documentation independently verified in a normal browser render after text retrieval failed. This establishes documentation support only, not an authenticated account request or account health. The prior v2.0 context concern is resolved by the exact v1.3 pages and current first-party SDK contract. No v1.3 retirement date was found or asserted.",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0205",
+      "statement": "Microsoft Advertising v13 AdPerformanceReport documents the daily account, campaign, ad, spend, and currency columns used by the native projection, and documents ConversionsQualified as the current conversion column: the legacy Conversions column is deprecated as of 2022 and returns zero.",
+      "scope": "microsoft-ad-performance-daily-csv-v1 only",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "microsoft-ad-performance-report-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "native-export-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0206",
+      "statement": "Apple Ads campaign-level reporting (v5) documents the metadata, daily budget, local spend, currency, and total install fields used by the legacy native projection. This v5 endpoint belongs to the deprecated Campaign Management API, which has a hard shutoff on January 26, 2027. Paid Ads v3.0.0 ships the Apple Ads Platform API v1 projection as the default Apple profile (CLM-0220) and keeps this v5 profile only as a deprecated legacy profile until the shutoff.",
+      "scope": "apple-ads-api-v5-campaign-daily-v1 only; ends with the Campaign Management API sunset on 2027-01-26",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "apple-campaign-reporting-official",
+        "apple-ads-api-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "native-export-owner",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-01-26"
+    },
+    {
+      "id": "CLM-0207",
+      "statement": "Reddit Ads API v3 reporting documents DATE, CAMPAIGN_ID, AD_ID, microcurrency SPEND, and key-conversion count semantics used by the native projection.",
+      "scope": "reddit-ads-api-v3-ad-daily-v1 only",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "reddit-ads-reporting-v3-official",
+        "reddit-reporting-metric-reference-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "native-export-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0208",
+      "statement": "Pinterest campaign analytics reporting documents daily date, microcurrency spend, and total-conversion fields used by the context-bound native projection.",
+      "scope": "pinterest-campaign-analytics-daily-v1 only",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "pinterest-ads-reporting-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "native-export-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0209",
+      "statement": "Snap campaign DAY measurement reporting documents start/end time, entity ID, microcurrency spend, and purchase-conversion fields used by the native projection.",
+      "scope": "snap-campaign-stats-daily-v1 only",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "snap-ads-measurement-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "native-export-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0210",
+      "statement": "In a Google Ads account, eligible keywords targeting the same domain do not compete against each other in the auction; only one triggers an ad. Exact match keywords identical to the search term are prioritized first over Performance Max and broader match types, except when a Search campaign is budget-limited or Google's AI relevance rules prefer another eligible candidate; among equal-priority candidates, the highest Ad Rank wins.",
+      "scope": "Google Ads in-account keyword, DSA, and search-theme selection; auction outcomes and account-specific costs remain unobserved",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-keyword-prioritization-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "google-evidence-owner",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0211",
+      "statement": "Dynamic Search Ads are ranked the same way as keyword-based ads. When a person searches for the exact keyword targeted in another campaign of the same account or a linked account, the keyword campaign's ad may show instead of the Dynamic Search Ad; the Dynamic Search Ad may show instead when the search term is a broad or phrase match to a keyword and the Dynamic Search Ad has the higher Ad Rank. DSA ad groups without keywords are selected on highest Ad Rank compared with other ads in the account.",
+      "scope": "Google Ads in-account keyword, DSA, and search-theme selection; auction outcomes and account-specific costs remain unobserved",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-dsa-ad-rank-official",
+        "google-ads-keyword-prioritization-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "google-evidence-owner",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0212",
+      "statement": "Dynamic Search Ads targeting matches searches to pages on the advertiser's site through dynamic ad targets, whose options include an all-webpages target covering every crawled page on the domain as well as narrower URL, page feed, title, content, and category targets.",
+      "scope": "Google Ads DSA applicability evidence only; page coverage is account-configured",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-dsa-targets-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "google-evidence-owner",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0213",
+      "statement": "Google Search negative broad, phrase, and exact keywords have different exclusion semantics and do not expand to positive keyword close variants. Performance Max supports up to 10,000 campaign-level negative keywords plus shared negative keyword lists, applied to Search and Shopping inventory only. Applicable account, campaign, shared-list, and ad-group scope must be established before calling a positive keyword blocked.",
+      "scope": "Google Search negative matching and applicable-scope review",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-negative-keywords-official",
+        "google-ads-api-shared-sets-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-11-27",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "foundation"
+    },
+    {
+      "id": "CLM-0214",
+      "statement": "Google Ads API AdGroupCriterion (v25 and v26) uses an immutable negative boolean to distinguish a targeting criterion from an exclusion. Enabled status alone does not make a keyword criterion a positive targeting keyword.",
+      "scope": "Version-specific keyword inventory representation",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-api-criteria-v25"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0215",
+      "statement": "Google documents that new Smart Campaigns cannot be created from September 23, 2026, while existing campaigns continue serving and can be updated. From September 2026 (the page gives no day, and its last-updated metadata reads 2026-09-30), manual language criteria no longer apply to Search, AI Max for Search or the Search portion of Performance Max; other Performance Max channels retain that setting.",
+      "scope": "Google Ads API unversioned changes effective by 2026-10-12",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-api-deprecations-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0216",
+      "statement": "Reddit Ads API v3 retired onsite lead-form creation on September 30, 2026 (HTTP 410), removed allow_user_generated_content on September 23 (HTTP 400), rolled out new campaign objective enums with use_catalog on September 21, and added SALES/LEAD_GENERATION for Max campaigns on October 1. On November 5, 2026, List Lead Generation Forms and Get Lead Generation Form were deprecated (retrieval of existing forms only; unavailable in later versions). From December 8, 2026, Get A Report requests using HOUR breakdown for more than 7 days or unsupported breakdown combinations return 400 Bad Request, alongside daily retroactive conversion refreshes that can restate recent conversion totals. From February 8, 2027, Reddit no longer automatically creates a Pixel for new ad accounts. From February 10, 2027, MAXIMIZE_VOLUME cannot be used to create or update APP_INSTALLS, CATALOG_SALES, CONVERSIONS, LEAD_GENERATION, or SALES campaigns or ad groups (existing campaigns keep running; use TARGET_CPX if eligible, otherwise BIDLESS).",
+      "scope": "Reddit Ads API v3 effective and scheduled changes verified 2026-12-01; next sunset 2026-12-08, then 2027-02-08",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "reddit-ads-api-history-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "cliff",
+      "sunset_date": "2026-12-08"
+    },
+    {
+      "id": "CLM-0217",
+      "statement": "LinkedIn Marketing API version 202611 is the latest version as of November 2026. Versions 202510 (sunset 2026-10-15) and 202511 (sunset 2026-11-16) are retired, and version 202601 is scheduled to sunset on January 15, 2027. Legacy Geo targeting support ended on August 31, 2026 (HTTP 400 INVALID_VALUE_FOR_FIELD). From December 15, 2026, on every API version, creating publisher lists (/adPublisherRestrictions) on versions 202610 or earlier returns 400 SURFACE_AWARE_API_VERSION_REQUIRED, updating legacy lists (surface BOTH or absent) returns 400 LEGACY_PUBLISHER_LIST_UPDATE_NOT_ALLOWED, and EU-targeted campaigns created without a politicalIntent declaration are rejected with 400.",
+      "scope": "LinkedIn Marketing API lifecycle schedule and 2026-12-15 enforcement verified 2026-12-01",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "linkedin-marketing-api-changes-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "cliff",
+      "sunset_date": "2026-12-15"
+    },
+    {
+      "id": "CLM-0218",
+      "statement": "Pinterest's API changelog uses AOAA for Agency Owned Ad Accounts; this ledger does not claim a specific AOAA denial error or enforcement date. SALES and LEADS objectives are in production, with legacy-objective creation restrictions (including no new CATALOG_SALES campaigns) scheduled from February 1, 2027 and archival scheduled for April 30, 2027.",
+      "scope": "Pinterest AOAA terminology and objective migration verified 2026-12-01; AOAA error behavior and the 2026-11-12 guidelines date are unconfirmed; future migration dates remain vendor-scheduled",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "pinterest-objective-simplification-official",
+        "pinterest-api-changelog-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-02-01",
+      "notes": "2026-12-01: corrected AOAA expansion (Agency Owned Ad Account, not Ad Object Access Authorization) and removed the unconfirmed PINNER_DATA_ACCESS_DENIED 403 trigger and 2026-11-12 guidelines date."
+    },
+    {
+      "id": "CLM-0219",
+      "statement": "Snap Marketing API changelogs (October 6 and November 2/12, 2026) document Unified Attribution, App ID and TARGET_COST eligibility endpoints, AI self-declaration, Automated Rules, and a November 12 notice that two interstitial placements are being merged into one; Snap publishes no effective date for that merge. Conversions API v3 is active.",
+      "scope": "Snap API changelog and CAPI v3 status verified 2026-12-01; no enabled integration or mutation capability; placement merge date unpublished",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "snap-ads-changelog-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "cliff",
+      "notes": "2026-12-01: removed the unsupported 2027-02-15 placement_v2 consolidation date; it does not appear on the Snap changelog."
+    },
+    {
+      "id": "CLM-0300",
+      "statement": "Claude Code documents Mods drawing in interactive terminal sessions and the Desktop Code tab, with nonvisual runtimes permitting a text fallback.",
+      "scope": "Documented host surfaces only, not proof of native Cockpit rendering.",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "claude-code-mods-overview-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cockpit-maintainers",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0301",
+      "statement": "Claude Code documents immediate custom commands, local processes and timers through its Mods API.",
+      "scope": "Documented API design only; exact installed-version typings and native behavior require separate qualification.",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "claude-code-mods-api-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cockpit-maintainers",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0302",
+      "statement": "The Claude Code Mods test kit can exercise events, state and UI element trees without a signed-in interactive session. Native painting needs separate inspection.",
+      "scope": "Automated kit evidence is distinct from native terminal and Desktop acceptance.",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "claude-code-mods-testing-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cockpit-maintainers",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0220",
+      "statement": "Apple's deprecation notice for the Campaign Management API (v5 hard shutoff 2027-01-26) names the Apple Ads Platform API (api.ads.apple.com/v1/) as the replacement. Paid Ads v3.0.0 ships a fixture-verified v1 native projection as the default Apple profile. It reads Campaigns Report rows (POST /v1/reports/apps/campaigns/query) flattened by documented JSON path: metadata.id, metadata.name, metadata.adAccountId, metadata.status, and one DAILY granularMetrics entry with date, localSpend amount and currency, impressions, taps, and tapInstalls. It does not claim impression share or daily budget, which the documented campaign report does not return.",
+      "scope": "apple-ads-api-v1-campaign-daily-v1 export projection verified 2026-12-01 against Apple's documented example response; no live API access or writes",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "apple-ads-platform-api-official",
+        "apple-ads-api-official",
+        "apple-ads-platform-campaigns-report-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "apple-evidence-owner",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-01-26",
+      "notes": "2026-12-01: resolves the earlier v3.0.1 deferral; the adapter, fixture, and tests ship in v3.0.0 and use Apple's documented keys instead of the undocumented campaignName/campaignStatus/installs/impressionShare guess."
+    },
+    {
+      "id": "CLM-0221",
+      "statement": "Meta released Graph API and Marketing API v27.0 on 2026-11-04 (adding Sales mobile device expansion, Product Showcase opt-out, items_batch, and is_ai_generated), following v26.0 (2026-07-29). Marketing API v24.0 is expired, although Meta's pages disagree on the date (the Marketing API changelog lists 2026-11-10; the versions page lists 2026-10-06), and the 2026-10-27 cross-version enforcements (Messenger Stories placement value, web-only destinations on Website and App campaigns, and poll-ad creation restrictions) are now active across all remaining versions. From v26.0+, creating Housing, Employment, or Financial Products and Services ad sets with relaxable targeting in a non-broad setup requires explicit targeting_automation.advantage_audience.",
+      "scope": "Meta Graph and Marketing API v26.0/v27.0 lifecycle and active 2026-10-27 enforcements verified 2026-11-27",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "meta-graph-api-versions-official",
+        "meta-graph-api-v26-changelog-official",
+        "meta-v26-launch-blog-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2027-03-01",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "api_policy",
+      "contradiction": "Marketing API v24.0 expiry: changelog says available until 2026-11-10; the versions page says 2026-10-06. The versions page Graph API table stops at v26.0."
+    },
+    {
+      "id": "CLM-0228",
+      "statement": "Meta documents a Meta-hosted ads MCP server that can create and edit ads, ad sets, and campaigns. The overview gives no tool total, availability status, or authentication detail, so none is claimed. Its write capability does not enable any Claude Ads mutation.",
+      "scope": "Meta first-party MCP documentation overview; availability remains account-specific and no installed or live capability is implied",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "meta-ads-mcp-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0222",
+      "statement": "Google sunset Google Ads API developer tokens on 2026-09-09. API access levels now attach to the Google Cloud project that owns the OAuth credentials or service account, and a developer-token header is optional and ignored. A Test-access project calling a production account returns CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION on API v25 and ACTION_NOT_PERMITTED on older versions.",
+      "scope": "Google Ads API access model checked 2026-10-12; no account access or approval is implied",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-api-developer-token-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0223",
+      "statement": "Google Ads API follows a twice-monthly minor release cadence with v26 (2026-10-14), v26.1 (2026-10-28), and v26.2 (2026-11-11); v26.3 is projected (optional) for December 2026 and v27 for January 2027. v21 (2026-08-05) and v22 (2026-10-07) are sunset, v23 sunsets in February 2027 (no exact day published; treat 2027-02-01 as the earliest), and v24 sunsets in May 2027. SmartCampaignSettingService.GeneratePMaxDraftCampaign (introduced in v25.2, 2026-09-23) remains the draft migration path for existing Smart Campaigns.",
+      "scope": "Google Ads API v26/v26.2 cadence, projected v26.3/v27, v23 and v24 sunset months, and Smart Campaign draft migration verified 2026-12-01",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-api-release-notes-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-02-01"
+    },
+    {
+      "id": "CLM-0224",
+      "statement": "Google states that Video Action Campaigns were automatically upgraded to Demand Gen, with the final campaigns upgraded by April 2026. Original campaigns remain in the account as removed or paused and keep historical reporting, and the upgraded Demand Gen campaign does not count spend made in the original.",
+      "scope": "Video Action Campaign to Demand Gen upgrade as described on one Google help page; individual account outcomes and the page's conflicting timing text are not reconciled",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-vac-demand-gen-upgrade-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0225",
+      "statement": "Google is retiring Dynamic Search Ads in favour of AI Max for Search, but its posts conflict on timing: the June 11, 2026 developer post says DSA creation is removed in January 2027 and automatic upgrades begin in February 2027, while the August 12, 2026 developer post gives a February 1 to 28, 2027 automigration window and says DSA ad group creation will be removed without a separate date. Treat January 2027 as the earliest creation cutoff. API v26 exposes campaign.ai_max_setting.enable_ai_max, campaign.text_guidelines, segments.search_term_match_source, and ai_max_search_term_ad_combination_view for AI Max readiness and reporting.",
+      "scope": "Google DSA retirement timing (conflicting January vs February 2027 statements) and v26 AI Max API surfaces verified 2026-12-01",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-dsa-ai-max-timeline-official",
+        "google-ads-dsa-automigration-2026-06-official",
+        "google-ads-broad-match-dsa-migration-2026-08-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-01-01",
+      "contradiction": "Google's June 2026 post dates DSA creation removal to January 2027; the August 2026 post gives a February 1 to 28, 2027 automigration window with no separate creation-removal date."
+    },
+    {
+      "id": "CLM-0226",
+      "statement": "Google Ads API enforces a minimum daily budget of 5 USD (or local-currency equivalent) for Demand Gen campaigns (BUDGET_BELOW_DAILY_MINIMUM on active API versions v23 through v26.2; v21 and v22 are sunset). In Demand Gen, API v26 defaults video asset opt-in to OPTED_IN and v26.2 adds OVERLAY_TEXT_ON_VIDEOS. From the week of 2026-12-01, campaign-level target_content_network defaults to true for new Demand Gen campaigns and can no longer be set to false (OPERATION_NOT_PERMITTED_FOR_CONTEXT); Display is controlled only through ad group channel controls (demand_gen_ad_group_settings.channel_controls.selected_channels.display, or channel_strategy ALL_OWNED_AND_OPERATED_CHANNELS). Existing opted-out campaigns are backfilled to true with ad group adjustments, and Display-only ad groups in those campaigns are set to PAUSED. Since 2026-04-01, contains_eu_political_advertising is enforced in the API (streamlined in v26).",
+      "scope": "Google Ads API Demand Gen budget, Display targeting change (week of 2026-12-01, now in effect), v26/v26.2 asset controls, and EU political ad enforcement verified 2026-12-01",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-demand-gen-min-budget-official",
+        "google-ads-demand-gen-display-targeting-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "cliff"
+    },
+    {
+      "id": "CLM-0227",
+      "statement": "Google's help center states that options to create new call-only ads were removed in February 2026 and all existing call-only ads (CALL_AD) stop receiving impressions in February 2027. Call ad API support was removed in v23 (2026-01-28). Google directs advertisers to responsive search ads with call assets before the February 2027 hard stop.",
+      "scope": "Google CALL_AD February 2027 impression hard stop verified 2026-11-27; account-level migration state is not observed",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "google-ads-call-ads-transition-official",
+        "google-ads-api-release-notes-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-02-01"
+    },
+    {
+      "id": "CLM-0229",
+      "statement": "Pinterest describes an MCP server that started with a small group of alpha partners, with access limited to approved partners, and its developer page says to sign up to be notified at launch. Whether it is read-only or write-capable, and its tool inventory, are not confirmed from an official source.",
+      "scope": "Pinterest first-party MCP statements; partner-only status and no installed or live capability implied",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "pinterest-mcp-developers-official",
+        "pinterest-ai-marketers-blog-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-11-27",
+      "refresh_due": "2027-02-25",
+      "owner": "cross-platform-reference-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0230",
+      "statement": "TikTok API for Business shows a banner scheduling a 2027-01-01 Legacy Manual Flow cutoff for non-Search campaign creation through /campaign/create/, /campaign/copy/task/create/, /adgroup/create/, /ad/create/, and /ad/aco/create/, directing integrations to the Upgraded Smart+ APIs. The banner does not mention GMV Max.",
+      "scope": "TikTok API for Business campaign creation lifecycle verified 2026-12-01; active v1.3 reporting remains separate; GMV Max routing not sourced",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "tiktok-smart-plus-api-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-01-01",
+      "owner": "tiktok-evidence-owner"
+    },
+    {
+      "id": "CLM-0231",
+      "statement": "Meta's Marketing API changelog lists v27.0 as the latest version (2026-11-04) and Marketing API v25.0 as available until 2027-02-23, so integrations pinned to v25.0 must move to v26.0 or v27.0 before that date. Meta's versions page still shows v25.0 expiry as TBD and lists a different v24.0 expiry (2026-10-06 versus the changelog's 2026-11-10).",
+      "scope": "Meta Marketing API v25.0 expiry cliff verified 2026-12-01; version pages conflict on v24.0 and v25.0 dates",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "meta-marketing-api-changelog-official",
+        "meta-graph-api-versions-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-12-01",
+      "refresh_due": "2026-12-31",
+      "owner": "platform-evidence-maintainers",
+      "freshness_tier": "cliff",
+      "sunset_date": "2027-02-23",
+      "contradiction": "The versions page lists Marketing API v25.0 expiry as TBD while the changelog lists 2027-02-23."
+    }
+  ]
+}

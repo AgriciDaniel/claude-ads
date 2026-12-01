@@ -4,7 +4,7 @@ Locks in the v1.5.1 hardening: any URL whose hostname resolves to a private,
 loopback, link-local, CGNAT, or otherwise-internal address must be rejected,
 and DNS failures must fail closed (raise ValueError, not pass through).
 
-These tests do not require network access — IP-literal hostnames bypass DNS
+These tests do not require network access: IP-literal hostnames bypass DNS
 resolution. The dns-failure case uses a hostname that definitely won't resolve.
 """
 
@@ -24,8 +24,8 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
-# Make scripts/ importable without requiring an installed package
-SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent / "scripts"
+# Make plugins/paid-ads/scripts/ importable without requiring an installed package
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent / "plugins" / "paid-ads" / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from url_utils import (  # noqa: E402
@@ -248,7 +248,7 @@ def test_sanitize_error_preserves_benign_message():
     # Access tokens in query string
     ("https://api.example.com/data?access_token=ya29.AHESpeudo",
      ["ya29.AHESpeudo"], ["access_token=***"]),
-    # Userinfo (basic auth) in URL — should be stripped entirely
+    # Userinfo (basic auth) in URL should be stripped entirely
     ("https://user:supersecretpass@example.com/path",
      ["user", "supersecretpass"], ["https://example.com/path"]),
     # Mixed: userinfo + query token
@@ -761,7 +761,8 @@ def test_fetch_page_allows_redirect_to_public_ip(monkeypatch):
     final_response = MagicMock()
     final_response.status_code = 200
     final_response.headers = {}
-    final_response.text = "<html>ok</html>"
+    final_response.encoding = "utf-8"
+    final_response.iter_content.return_value = iter([b"<html>ok</html>"])
     final_response.url = "https://example.com/final"
 
     class FakeSession:
@@ -772,6 +773,7 @@ def test_fetch_page_allows_redirect_to_public_ip(monkeypatch):
             self.adapter = adapter
 
         def get(self, *args, **kwargs):
+            assert kwargs.get("stream") is True
             return final_response
 
     monkeypatch.setattr(fetch_page_module.requests, "Session", FakeSession)
@@ -787,3 +789,155 @@ def test_fetch_page_allows_redirect_to_public_ip(monkeypatch):
     assert result["error"] is None
     assert result["status_code"] == 200
     assert result["content"] == "<html>ok</html>"
+    assert "ClaudeAds/3.0.0" in fetch_page_module.DEFAULT_HEADERS["User-Agent"]
+
+
+def test_fetch_page_enforces_streaming_max_page_bytes_and_single_dns_per_hop(monkeypatch):
+    import importlib
+    from unittest.mock import MagicMock
+
+    fetch_page_module = importlib.import_module("fetch_page")
+    dns_calls = []
+
+    def resolver(host, *args, **kwargs):
+        dns_calls.append(host)
+        return [(2, 1, 6, "", ("93.184.216.34", 0))]
+
+    monkeypatch.setattr("url_utils.socket.getaddrinfo", resolver)
+    monkeypatch.setattr(fetch_page_module, "MAX_PAGE_BYTES", 32)
+
+    oversized_response = MagicMock()
+    oversized_response.status_code = 200
+    oversized_response.headers = {}
+    oversized_response.encoding = "utf-8"
+    oversized_response.iter_content.return_value = iter([b"x" * 20, b"y" * 20])
+
+    class FakeSession:
+        def mount(self, prefix, adapter):
+            self.adapter = adapter
+
+        def get(self, *args, **kwargs):
+            return oversized_response
+
+    monkeypatch.setattr(fetch_page_module.requests, "Session", FakeSession)
+
+    result = fetch_page_module.fetch_page("https://example.com/big", timeout=5)
+    assert result["content"] is None
+    assert result["error"] is not None
+    assert "maximum allowed size" in result["error"]
+    assert dns_calls == ["example.com"]
+    oversized_response.close.assert_called_once()
+
+
+def test_pinned_http_adapter_falls_back_across_validated_snapshot_ips_but_not_ssl_errors(monkeypatch):
+    from urllib.parse import urlparse
+    from url_utils import _PinnedHTTPAdapter
+
+    parsed = urlparse("https://example.com/landing")
+    adapter = _PinnedHTTPAdapter(parsed, ("2606:2800:220:1:248:1893:25c8:1946", "93.184.216.34"))
+    attempted = []
+
+    def fake_super_send(self, request, **kwargs):
+        attempted.append(self._address)
+        if self._address.startswith("2606:"):
+            raise requests.exceptions.ConnectionError("IPv6 unreachable")
+        return SimpleNamespace(status_code=200)
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", fake_super_send)
+    prepared = requests.Request("GET", "https://example.com/landing").prepare()
+    resp = adapter.send(prepared)
+    assert resp.status_code == 200
+    assert attempted == ["2606:2800:220:1:248:1893:25c8:1946", "93.184.216.34"]
+
+    ssl_attempted = []
+
+    def fake_ssl_error(self, request, **kwargs):
+        ssl_attempted.append(self._address)
+        raise requests.exceptions.SSLError("certificate mismatch")
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", fake_ssl_error)
+    with pytest.raises(requests.exceptions.SSLError):
+        adapter.send(prepared)
+    assert ssl_attempted == ["2606:2800:220:1:248:1893:25c8:1946"]
+
+
+def test_three_tier_browser_boundary_opt_in_and_strict_env(monkeypatch):
+    def fake_resolver(host, *args, **kwargs):
+        if host == "169.254.169.254":
+            return [(2, 1, 6, "", ("169.254.169.254", 0))]
+        return [(2, 1, 6, "", ("93.184.216.34", 0))]
+
+    monkeypatch.setattr("url_utils.socket.getaddrinfo", fake_resolver)
+    monkeypatch.delenv("CLAUDE_ADS_REQUIRE_EGRESS_ATTESTATION", raising=False)
+    assert (
+        validate_browser_url("https://example.com/landing", allow_local_browser=True)
+        == "https://example.com/landing"
+    )
+    with pytest.raises(ValueError, match="blocked non-public IP"):
+        validate_browser_url("http://169.254.169.254/", allow_local_browser=True)
+
+    monkeypatch.setenv("CLAUDE_ADS_REQUIRE_EGRESS_ATTESTATION", "1")
+    with pytest.raises(ValueError, match="CLAUDE_ADS_REQUIRE_EGRESS_ATTESTATION=1"):
+        validate_browser_url("https://example.com/landing", allow_local_browser=True)
+
+
+def test_pinned_http_adapter_never_retries_read_timeout_or_non_idempotent_post(monkeypatch):
+    from urllib.parse import urlparse
+    from url_utils import _PinnedHTTPAdapter
+
+    parsed = urlparse("https://example.com/api")
+    adapter = _PinnedHTTPAdapter(parsed, ("2606:2800:220:1:248:1893:25c8:1946", "93.184.216.34"))
+
+    # ReadTimeout must NOT retry across IPs even on GET
+    read_attempts = []
+
+    def raise_read_timeout(self, request, **kwargs):
+        read_attempts.append(self._address)
+        raise requests.exceptions.ReadTimeout("slow response")
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", raise_read_timeout)
+    with pytest.raises(requests.exceptions.ReadTimeout):
+        adapter.send(requests.Request("GET", "https://example.com/api").prepare())
+    assert len(read_attempts) == 1
+
+    # POST must NOT retry across IPs even on ConnectTimeout
+    post_attempts = []
+
+    def raise_connect_timeout(self, request, **kwargs):
+        post_attempts.append(self._address)
+        raise requests.exceptions.ConnectTimeout("connect timed out")
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", raise_connect_timeout)
+    with pytest.raises(requests.exceptions.ConnectTimeout):
+        adapter.send(requests.Request("POST", "https://example.com/api").prepare())
+    assert len(post_attempts) == 1
+
+
+def test_playwright_guard_blocks_websockets_via_route_web_socket(tmp_path):
+    ws_handlers = []
+
+    class Context:
+        def route(self, pattern, handler):
+            pass
+
+        def route_web_socket(self, pattern, handler):
+            assert pattern == "**/*"
+            ws_handlers.append(handler)
+
+    blocked = install_playwright_ssrf_guard(
+        Context(),
+        egress_attestation=_load_test_attestation(tmp_path),
+    )
+    assert len(ws_handlers) == 1
+    closed = {}
+
+    class FakeWS:
+        url = "ws://127.0.0.1:9222/devtools"
+
+        def close(self, *, code, reason):
+            closed["code"] = code
+            closed["reason"] = reason
+
+    ws_handlers[0](FakeWS())
+    assert closed == {"code": 1008, "reason": "Blocked"}
+    assert blocked and "WebSocket" in blocked[0]["error"]

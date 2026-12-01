@@ -15,12 +15,13 @@ from claude_ads_core.contracts import validate_contract
 
 
 ROOT = Path(__file__).resolve().parents[2]
+CORE_ROOT = ROOT / "plugins" / "paid-ads"
 
 
 def invoke(cwd, *args):
     # Bind exact candidate source even when cwd and environment are unrelated.
     loader = "import sys;sys.path.insert(0,sys.argv.pop(1));from claude_ads_core.cli import main;raise SystemExit(main())"
-    return subprocess.run([sys.executable, "-I", "-c", loader, str(ROOT), *args], cwd=cwd, capture_output=True, text=True, timeout=30)
+    return subprocess.run([sys.executable, "-I", "-c", loader, str(CORE_ROOT), *args], cwd=cwd, capture_output=True, text=True, timeout=30)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Secure client IO requires POSIX descriptor APIs")

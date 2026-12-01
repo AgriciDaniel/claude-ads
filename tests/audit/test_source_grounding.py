@@ -1,12 +1,21 @@
-"""Evidence-contract tests for the five legacy platform catalogs."""
+"""Evidence-contract tests for the twelve platform catalogs and control-plane ledgers."""
 
 from __future__ import annotations
 
 import json
 import re
-from datetime import date, datetime, timezone
+from datetime import date
+from pathlib import Path
 from urllib.parse import urlparse
 
+
+FIXTURE_AS_OF = date(2026, 12, 1)
+BASELINE_VERIFIED = date(2026, 11, 27)
+TIER_DAYS = {
+    "cliff": 30,
+    "api_policy": 90,
+    "foundation": 365,
+}
 
 PLATFORM_SOURCES = {
     "google": {
@@ -22,6 +31,7 @@ PLATFORM_SOURCES = {
     },
     "tiktok": {
         "tiktok-business-api-official",
+        "tiktok-smart-plus-api-official",
         "tiktok-events-api-official",
         "tiktok-pixel-official",
     },
@@ -77,14 +87,22 @@ _CONTROL_ROW_RE = re.compile(
 )
 
 
-def _manifest(repo_root, name: str) -> dict:
-    path = repo_root / "control-plane" / "manifests" / name
+def _plugin_root(repo_root: Path) -> Path:
+    return repo_root / "plugins" / "paid-ads"
+
+
+def _refs_root(repo_root: Path) -> Path:
+    return _plugin_root(repo_root) / "skills" / "ads" / "references"
+
+
+def _manifest(repo_root: Path, name: str) -> dict:
+    path = _plugin_root(repo_root) / "control-plane" / "manifests" / name
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def test_runtime_references_name_registered_official_sources(repo_root):
     for platform, source_ids in PLATFORM_SOURCES.items():
-        text = (repo_root / "ads" / "references" / f"{platform}-audit.md").read_text(
+        text = (_refs_root(repo_root) / f"{platform}-audit.md").read_text(
             encoding="utf-8"
         )
         assert "## Runtime evaluation contract" in text
@@ -97,7 +115,7 @@ def test_runtime_references_name_registered_official_sources(repo_root):
 
 def test_launch_discovery_is_explicitly_unscored(repo_root):
     for platform in PLATFORM_SOURCES:
-        text = (repo_root / "ads" / "references" / f"{platform}-audit.md").read_text(
+        text = (_refs_root(repo_root) / f"{platform}-audit.md").read_text(
             encoding="utf-8"
         )
         assert "discovery" in text.lower()
@@ -106,24 +124,43 @@ def test_launch_discovery_is_explicitly_unscored(repo_root):
 
 
 def test_every_legacy_row_has_one_safe_runtime_disposition(repo_root):
+    scoring_profiles = {
+        profile["platform"]: set(profile.get("health_control_ids", []))
+        for profile in _manifest(repo_root, "scoring-profiles.json")["profiles"]
+        if profile.get("status") == "enabled"
+    }
+    valid_tags = ("`tier1-scored`", "`conditional`", "`discovery`")
     for platform, expected_unscored in UNSCORED_DISCOVERY_IDS.items():
-        text = (repo_root / "ads" / "references" / f"{platform}-audit.md").read_text(
+        text = (_refs_root(repo_root) / f"{platform}-audit.md").read_text(
             encoding="utf-8"
         )
-        rows = {check_id: (intent, disposition) for check_id, intent, disposition in _CONTROL_ROW_RE.findall(text)}
+        assert "Disposition legend:" in text, f"{platform} lacks Disposition legend"
+        for tag in valid_tags:
+            assert tag in text, f"{platform} omits legend tag {tag}"
+        rows = {
+            check_id: (intent, disposition)
+            for check_id, intent, disposition in _CONTROL_ROW_RE.findall(text)
+        }
         assert rows, f"{platform} has no control rows"
         actual_unscored = {
             check_id
             for check_id, (_, disposition) in rows.items()
-            if disposition.startswith("Unscored source-refresh discovery:")
+            if disposition == "`discovery`" or disposition.startswith("`discovery`:")
         }
         assert actual_unscored == expected_unscored
+        actual_tier1 = {
+            check_id
+            for check_id, (_, disposition) in rows.items()
+            if disposition == "`tier1-scored`" or disposition.startswith("`tier1-scored`:")
+        }
+        assert actual_tier1 == scoring_profiles.get(platform, set()), (
+            f"{platform} tier1-scored rows {sorted(actual_tier1)} != "
+            f"scoring-profiles.json {sorted(scoring_profiles.get(platform, set()))}"
+        )
         for check_id, (_, disposition) in rows.items():
-            assert disposition.startswith(
-                (
-                    "Conditional evidence control:",
-                    "Unscored source-refresh discovery:",
-                )
+            assert (
+                disposition in valid_tags
+                or disposition.startswith(tuple(f"{tag}:" for tag in valid_tags))
             ), f"{platform} {check_id} has unsafe disposition: {disposition}"
 
 
@@ -147,7 +184,7 @@ def test_registry_rows_contain_no_brittle_thresholds_or_mutable_dates(repo_root)
         "pass | warning | fail",
     )
     for platform in PLATFORM_SOURCES:
-        text = (repo_root / "ads" / "references" / f"{platform}-audit.md").read_text(
+        text = (_refs_root(repo_root) / f"{platform}-audit.md").read_text(
             encoding="utf-8"
         )
         rows = _CONTROL_ROW_RE.findall(text)
@@ -194,7 +231,7 @@ def test_ledgers_match_declared_required_and_allowed_fields(repo_root):
     ):
         document = _manifest(repo_root, manifest_name)
         schema = json.loads(
-            (repo_root / "control-plane" / "schemas" / schema_name).read_text(
+            (_plugin_root(repo_root) / "control-plane" / "schemas" / schema_name).read_text(
                 encoding="utf-8"
             )
         )
@@ -229,43 +266,92 @@ def test_platform_runtime_sources_use_https_official_hosts(repo_root):
             assert source["redistribution"] == "metadata-only"
 
 
-def test_platform_grounding_claims_are_load_bearing_and_fresh(repo_root):
+def test_platform_grounding_claims_are_load_bearing_and_tiered_fresh(repo_root):
     claim_doc = _manifest(repo_root, "claim-ledger.json")
+    source_doc = _manifest(repo_root, "source-ledger.json")
     claims = {item["id"]: item for item in claim_doc["claims"]}
-    sources = {item["id"]: item for item in _manifest(repo_root, "source-ledger.json")["sources"]}
+    sources = {item["id"]: item for item in source_doc["sources"]}
+
+    assert claim_doc["generated_at"] == FIXTURE_AS_OF.isoformat()
+    assert source_doc["generated_at"] == FIXTURE_AS_OF.isoformat()
     assert {
-        claim["id"] for claim in claims.values()
+        claim["id"]
+        for claim in claims.values()
         if claim["load_bearing"] and claim["verdict"] != "verified"
     } == set()
+
     for claim_id in (
         "CLM-0007", "CLM-0008", "CLM-0009", "CLM-0010", "CLM-0011",
+        "CLM-0230",
         *NEW_PLATFORM_FOUNDATION_SOURCES,
     ):
         assert claims[claim_id]["load_bearing"] is True
-    as_of = datetime.now(timezone.utc).date()
+
     for claim in claims.values():
-        if not claim["load_bearing"]:
-            continue
-        assert claim["verdict"] == "verified"
+        tier = claim["freshness_tier"]
+        assert tier in TIER_DAYS
         last_verified = date.fromisoformat(claim["last_verified"])
         refresh_due = date.fromisoformat(claim["refresh_due"])
-        assert last_verified <= as_of <= refresh_due
-        assert (refresh_due - last_verified).days <= 30
-        for source_id in claim["source_ids"]:
-            source = sources[source_id]
-            assert date.fromisoformat(source["retrieved_at"]) <= as_of <= date.fromisoformat(source["refresh_due"])
+        assert last_verified in {BASELINE_VERIFIED, FIXTURE_AS_OF}, claim["id"]
+        if tier == "cliff":
+            assert last_verified == FIXTURE_AS_OF, claim["id"]
+        assert (refresh_due - last_verified).days == TIER_DAYS[tier]
+        if claim["load_bearing"]:
+            assert claim["verdict"] == "verified"
+            for source_id in claim["source_ids"]:
+                source = sources[source_id]
+                src_tier = source["freshness_tier"]
+                assert src_tier in TIER_DAYS
+                retrieved = date.fromisoformat(source["retrieved_at"])
+                src_due = date.fromisoformat(source["refresh_due"])
+                assert retrieved in {BASELINE_VERIFIED, FIXTURE_AS_OF}, source_id
+                if src_tier == "cliff":
+                    assert retrieved == FIXTURE_AS_OF, source_id
+                assert (src_due - retrieved).days == TIER_DAYS[src_tier]
+                assert retrieved <= FIXTURE_AS_OF <= src_due
 
 
-def test_unavailable_private_provenance_is_demoted(repo_root):
+def test_ledgers_and_policies_contain_no_private_corpus_leaks(repo_root):
     claim_doc = _manifest(repo_root, "claim-ledger.json")
-    claims = {item["id"]: item for item in claim_doc["claims"]}
+    source_doc = _manifest(repo_root, "source-ledger.json")
+    assert "CLM-0004" not in {c["id"] for c in claim_doc["claims"]}
+    assert "CLM-0005" not in {c["id"] for c in claim_doc["claims"]}
+    for source in source_doc["sources"]:
+        assert source["source_type"] != "private-corpus"
+        assert not str(source.get("locator", "")).startswith("private-corpus:")
 
-    for claim_id in ("CLM-0004", "CLM-0005"):
-        claim = claims[claim_id]
-        assert claim["load_bearing"] is False
-        assert claim["verdict"] == "demoted"
-        assert "private" in claim["notes"].lower()
-        assert "not retrieved" in claim["notes"].lower()
+    public_files = (
+        _plugin_root(repo_root) / "control-plane" / "manifests" / "source-ledger.json",
+        _plugin_root(repo_root) / "control-plane" / "manifests" / "claim-ledger.json",
+        _plugin_root(repo_root) / "control-plane" / "manifests" / "product-manifest.json",
+        _plugin_root(repo_root) / "control-plane" / "manifests" / "maturity-status.json",
+        _plugin_root(repo_root) / "control-plane" / "PUBLISHING_POLICY.md",
+        repo_root / "THIRD_PARTY_NOTICES.md",
+    )
+    forbidden = (
+        "private-corpus",
+        "private-cleanroom",
+        "private-doctrine",
+        "/var/home/",
+        "/Users/",
+        "Desktop/",
+        "Vaults/",
+    )
+    for path in public_files:
+        lowered = path.read_text(encoding="utf-8").lower()
+        for token in forbidden:
+            assert token.lower() not in lowered, f"private leak {token!r} in {path}"
+
+
+def test_microsoft_uet_official_url_is_unified(repo_root):
+    canonical = "https://learn.microsoft.com/en-us/advertising/guides/universal-event-tracking?view=bingads-13"
+    sources = {s["id"]: s for s in _manifest(repo_root, "source-ledger.json")["sources"]}
+    assert sources["microsoft-uet-official"]["locator"] == canonical
+    for filename in ("microsoft-audit.md", "conversion-tracking.md"):
+        text = (_refs_root(repo_root) / filename).read_text(encoding="utf-8")
+        assert canonical in text, f"{filename} does not use canonical Microsoft UET URL"
+        assert "hlp_ba_conc_uet_setup_master" not in text
+        assert "help.ads.microsoft.com/apex/index/3/en/56913" not in text
 
 
 def test_new_platform_foundation_claims_use_registered_official_sources(repo_root):

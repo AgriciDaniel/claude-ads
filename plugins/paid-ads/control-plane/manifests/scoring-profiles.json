@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0.0",
+  "profile_version": "1.0.0",
+  "profiles": [
+    {
+      "profile_id": "amazon-health-v1",
+      "platform": "amazon",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "apple-health-v1",
+      "platform": "apple",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "google-health-v1",
+      "platform": "google",
+      "status": "enabled",
+      "min_evidence_coverage": 60.0,
+      "category_weights": {
+        "measurement": 40,
+        "keywords-and-queries": 25,
+        "bidding-and-budgets": 25,
+        "extensions-and-assets": 10
+      },
+      "health_control_ids": [
+        "G42",
+        "G43",
+        "G45",
+        "G-CT1",
+        "G14",
+        "G16",
+        "G-KW1",
+        "G37",
+        "G39",
+        "G54"
+      ],
+      "disabled_reason": null
+    },
+    {
+      "profile_id": "linkedin-health-v1",
+      "platform": "linkedin",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "meta-health-v1",
+      "platform": "meta",
+      "status": "enabled",
+      "min_evidence_coverage": 60.0,
+      "category_weights": {
+        "measurement": 55,
+        "delivery-and-learning": 20,
+        "attribution": 25
+      },
+      "health_control_ids": [
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M13",
+        "M35"
+      ],
+      "disabled_reason": null
+    },
+    {
+      "profile_id": "microsoft-health-v1",
+      "platform": "microsoft",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "pinterest-health-v1",
+      "platform": "pinterest",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "reddit-health-v1",
+      "platform": "reddit",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "snapchat-health-v1",
+      "platform": "snapchat",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "tiktok-health-v1",
+      "platform": "tiktok",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "x-health-v1",
+      "platform": "x",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    },
+    {
+      "profile_id": "youtube-health-v1",
+      "platform": "youtube",
+      "status": "disabled",
+      "category_weights": {},
+      "health_control_ids": [],
+      "disabled_reason": "Tier 2/3 platform: no approved source-grounded control-severity decision set exists; discovery findings remain unscored."
+    }
+  ]
+}

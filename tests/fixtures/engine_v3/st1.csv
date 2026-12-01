@@ -1,0 +1,9 @@
+Search terms report
+November 1, 2026 - November 30, 2026
+Search term,Match type,Added/Excluded,Campaign,Ad group,Keyword,Currency code,Cost,Impr.,Clicks,Conversions
+running shoes,Exact match,None,Brand,AG1,[running shoes],USD,50.00,100,20,0
+cheap running shoes,Phrase match,None,Brand,AG1,"""running shoes""",USD,40.00,90,15,0
+free shoes,Broad match,None,Brand,AG1,+running +shoes,USD,30.00,80,12,0
+nike sale,Broad,Added,Brand,AG1,running shoes,USD,25.00,50,11,0
+buy shoes,Broad,None,Brand,AG1,running shoes,USD,300.00,500,100,10
+Total: Search terms,,,,,,USD,445.00,820,158,10

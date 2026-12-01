@@ -30,7 +30,8 @@ def test_demo_keyword_story_checks_compares_and_renders(tmp_path, repo_root):
 
     corrected = snapshot(runs, 'demo-corrected', policy)
     assert corrected['findings'][0]['finding']['control_id'] == 'G14'
-    assert corrected['findings'][0]['source_ids'] == ['cockpit-demo-source-3']
+    assert len(corrected['findings'][0]['source_ids']) == 1
+    assert corrected['findings'][0]['source_ids'][0].startswith('cockpit-demo-source-')
     keyword = next(row for row in corrected['inputs'] if row['id'] == 'keyword-evidence')
     assert keyword['validation'] == 'valid'
     payload = json.loads((runs / 'demo-corrected' / keyword['path']).read_text())

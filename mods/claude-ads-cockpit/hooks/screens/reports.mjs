@@ -11,17 +11,20 @@ export function reports(kit, ctx) {
   const can = op => snapshot.permitted_actions.includes(op);
   const off = state.busy;
   const blocks = [];
-  if (can('render-report')) {
-    // Four framed buttons are about 64 columns wide; on a narrower pane they wrap onto a second line.
-    const buttonLines = kit.width < 66 ? 2 : 1;
+  if (can('render-report') || can('export-editor')) {
+    const buttonCount = (can('render-report') ? 3 : 0) + (can('export-editor') ? 1 : 0) + (can('validate-run') ? 1 : 0);
+    const buttonLines = kit.width < (buttonCount > 4 ? 82 : 66) ? 2 : 1;
     blocks.push({
       pri: 0, need: buttonLines, want: buttonLines + 1,
       build: n => [kit.row([
-        kit.button('render-markdown', 'Markdown', 'm', () => ctx.action('render-report', null, 'markdown'), { off, primary: true }),
-        kit.button('render-html', 'HTML', 'l', () => ctx.action('render-report', null, 'html'), { off, primary: true }),
-        kit.button('render-pdf', 'PDF', 'p', () => ctx.action('render-report', null, 'pdf'), { off }),
+        ...(can('render-report') ? [
+          kit.button('render-markdown', 'Markdown', 'm', () => ctx.action('render-report', null, 'markdown'), { off, primary: true }),
+          kit.button('render-html', 'HTML', 'l', () => ctx.action('render-report', null, 'html'), { off, primary: true }),
+          kit.button('render-pdf', 'PDF', 'p', () => ctx.action('render-report', null, 'pdf'), { off }),
+        ] : []),
+        ...(can('export-editor') ? [kit.button('export-editor', 'Editor CSV', 'e', () => ctx.action('export-editor'), { off })] : []),
         ...(can('validate-run') ? [kit.button('validate-run', 'Check run', 'k', () => ctx.action('validate-run'), { off })] : []),
-      ], { gap: 2, wrap: true }), ...(n > buttonLines ? [kit.hint('Make a report from the validated run data. PDF needs an optional renderer.', { wrap: 'truncate-end' })] : [])],
+      ], { gap: 2, wrap: true }), ...(n > buttonLines ? [kit.hint(can('export-editor') ? 'Make a report or a draft Editor CSV for human review. PDF needs an optional renderer.' : 'Make a report from the validated run data. PDF needs an optional renderer.', { wrap: 'truncate-end' })] : [])],
     });
   }
   // One receipt, one line: what ran, how it ended, when, and what it saved.
@@ -29,19 +32,22 @@ export function reports(kit, ctx) {
     const outcome = say('outcome', receipt.outcome);
     const saved = receipt.outputs.map(o => ({ text: `${fileName(o.path)} ${bytes(o.size)}${state.details ? ` sha ${shortHash(o.sha256)}` : ''}`, dim: true }));
     const reason = receipt.diagnostics.slice(0, 1).map(d => ({ text: d, dim: receipt.outcome === 'succeeded' }));
+    const review = receipt.review_status === 'draft_for_human_review' ? [{ text: 'Draft for human review', tone: 'warn' }] : [];
     // A failed or blocked attempt leads with its reason, so a narrow pane trims the date, never the reason.
     return kit.line([
       { text: `${toneOf(outcome.tone).mark} `, tone: outcome.tone },
       { text: say('operation', receipt.operation).word, bold: true },
       { text: outcome.word, tone: outcome.tone },
+      ...review,
       ...(receipt.outcome === 'succeeded' ? [{ text: when(receipt.finished_at), dim: true }, ...(saved.length ? saved : reason)] : [...reason, { text: when(receipt.finished_at), dim: true }]),
     ], { gap: 2, wrap: 'truncate-end' });
   };
   const latest = state.receipt;
   if (latest) blocks.push({ pri: 1, need: 2, want: 2, build: () => [kit.heading('Just now'), receiptLine(latest)] });
 
-  // Receipts are listed under History; the file list shows reports first and the run's own files after.
-  const files = snapshot.artifacts.filter(a => !String(a.path).startsWith('cockpit/receipts/')).sort((a, b) => String(b.path).startsWith('cockpit/reports/') - String(a.path).startsWith('cockpit/reports/'));
+  // Receipts are listed under History; the file list shows reports and exports first and the run's own files after.
+  const isGenerated = path => String(path).startsWith('cockpit/reports/') || String(path).startsWith('cockpit/exports/');
+  const files = snapshot.artifacts.filter(a => !String(a.path).startsWith('cockpit/receipts/')).sort((a, b) => Number(isGenerated(b.path)) - Number(isGenerated(a.path)));
   if (files.length) {
     blocks.push({
       pri: 3, need: 2, want: 2 + Math.min(4, files.length) + 1,

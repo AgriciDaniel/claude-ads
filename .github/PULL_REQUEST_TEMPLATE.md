@@ -30,7 +30,7 @@ Write "None" if there are none.
 - [ ] The capability manifest changes only where implementation, fixtures, tests, and evidence justify it
 - [ ] Python scripts output valid JSON
 - [ ] Shell scripts use `set -euo pipefail`
-- [ ] `python scripts/release.py audit` passes
+- [ ] `python tools/release.py audit` passes
 - [ ] `python -m pytest -q` passes
 - [ ] No credentials, client data, private research, local absolute paths, or agent transcripts in the diff
 

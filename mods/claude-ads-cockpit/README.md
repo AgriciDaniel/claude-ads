@@ -1,9 +1,10 @@
-# Claude Ads Cockpit 0.1.0
+# Claude Ads Cockpit 0.2.0
 
-An optional local workbench for Claude Ads runs. The five screens are Overview,
+An optional local workbench for Paid Ads (Claude Ads) runs. The five screens are Overview,
 Checks, Inputs, Compare and Reports. They use plain language and theme colors,
-and show recorded step state, the checks a run made, dated source support,
-indexed inputs, run differences and local report receipts. On screen, a "check"
+and show recorded step state, the checks a run made, operator insights (top wasted
+spend and Platform vs Blended MER when present), dated source support,
+indexed inputs, run differences and local report or Editor CSV draft receipts. On screen, a "check"
 is one canonical finding, a "step" is one worker of the run and the "engine" is
 the local Claude Ads core. The guided demo uses synthetic fixtures in an isolated
 run root and policy copy.
@@ -17,9 +18,14 @@ ordinary skill installer does not install or enable it.
 
 The runtime plugin ID is `ads-cockpit`; the display title is Claude Ads Cockpit.
 Select it separately after reviewing the package and verifying its checksum
-against a trusted channel. For the Claude Ads marketplace, its explicit install
-selector is `ads-cockpit@ai-marketing-hub-claude-ads`. Selecting or installing the
-main skill does not select this companion. Exact host API and native rendering
+against a trusted channel. Install it in one step from the Claude Ads marketplace:
+
+```text
+/plugin install ads-cockpit --marketplace agricidaniel/claude-ads
+```
+
+Use `--marketplace agricidaniel/claude-ads` to select the Claude Ads marketplace explicitly.
+Selecting or installing the main skill does not select this companion. Exact host API and native rendering
 acceptance are still pending.
 No real profile needs to be changed to inspect the source or run kit tests.
 
@@ -57,11 +63,15 @@ repair anything. A compatible run needs canonical `manifest.json` and strict
 | `/ads-cockpit hide` | Hide the pane, cancel refresh and clear displayed client state. |
 | `/ads-cockpit doctor` | Check the explicit binding and compatibility. |
 
-The only run actions are `validate-input`, `validate-run` and `render-report`.
+The permitted run actions are `validate-input`, `validate-run`, `render-report`,
+and `export-editor` (when exportable Google Ads candidates are present).
 They require the selected run's current authorization fingerprint and operate
 on local files. Report formats are Markdown, HTML and conditional PDF. PDF needs the optional
 renderer and system libraries in the configured trusted environment; an absent
-dependency or render failure must produce a clear unavailable/error receipt. A receipt records success, failure or blocking without proving
+dependency or render failure must produce a clear unavailable/error receipt.
+`export-editor` writes a formula-safe draft Google Ads Editor CSV under
+`cockpit/exports/` marked `draft_for_human_review` without mutating any live
+account. A receipt records success, failure or blocking without proving
 advertising truth.
 
 Keys: the tabs answer to 1 to 5, and the footer keys are r refresh, c runs,
@@ -69,7 +79,7 @@ d details, h hide (demo: b back, n next, z reset, q exit). Screens fit the
 rows the pane has and never scroll: j shows the next page of a long list, u the
 previous one, and f filters Checks by result. A framed button names
 its key in its label, for example `Next (n)`, `Markdown (m)`, `HTML (l)`,
-`PDF (p)` and `Check whole run (k)`, because the terminal draws a key only on a
+`PDF (p)`, `Editor CSV (e)` and `Check whole run (k)`, because the terminal draws a key only on a
 plain button. Keys act while the pane or band holds focus (ctrl+x tab).
 
 Views use cached state. A visible pending/running run refreshes at five-second
@@ -85,8 +95,8 @@ the demo returns to the chooser. The demo is an example, not client evidence.
 From a reviewed source checkout, build a separate development archive:
 
 ```sh
-python scripts/package_cockpit.py --root . --output-dir dist/cockpit-review package
-python scripts/package_cockpit.py --root . --output-dir dist/cockpit-review verify
+python tools/package_cockpit.py --root . --output-dir dist/cockpit-review package
+python tools/package_cockpit.py --root . --output-dir dist/cockpit-review verify
 ```
 
 Choose a fresh output directory; existing output files are never overwritten.
@@ -108,10 +118,10 @@ install, load, enable or publish the companion. Reproducible bytes do not make a
 development archive an approved release.
 
 The demo writes synthetic runs to a new `claude-ads-demo-<random>` folder under
-the system temp directory (`/tmp` on macOS and Linux). The cockpit never deletes
-these folders, because cleanup would need host reach it does not have. Hide the
-cockpit first, then remove only folders with that prefix when you no longer need
-them. They hold made-up data only.
+the system temp directory (`/tmp` on macOS and Linux). The cockpit cleans up its
+isolated demo folder when you hide the cockpit, leave the demo, or end the
+session; if a session ends abruptly, you can safely remove leftover folders with
+that prefix. They hold made-up data only.
 
 Rollback starts with `/ads-cockpit hide`, then disable the companion through the
 host's plugin controls. To uninstall, remove only this companion's separately

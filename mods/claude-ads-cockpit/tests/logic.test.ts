@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing';
 import { binding, buildArgv, PYTHON_LOADER } from '../hooks/launcher.mjs';
-import { doctorWire, snapshotWire, receiptWire, demoWire } from '../hooks/wire.mjs';
+import { doctorWire, snapshotWire, receiptWire, demoWire, safeText } from '../hooks/wire.mjs';
 import { createController } from '../hooks/controller.mjs';
 import { doctor, snapshot, receipt, demo, H } from './fixtures.mjs';
 function boundAction(c,operation,inputId = null,format = 'markdown') {
@@ -31,6 +31,8 @@ test('fixed argv isolates Python and excludes shell, PATH and model calls', () =
   expect(() => buildArgv(config,'snapshot',{runId:'; rm -rf'})).toThrow();
   expect(buildArgv(config,'prepare-demo').slice(6)).toEqual(['demo-prepare',config.runsRoot]);
   expect(buildArgv(config,'demo',{runsRoot:demo.runs_root,policyRoot:demo.policy_root}).slice(6)).toEqual(['demo-setup',demo.runs_root]);
+  expect(buildArgv(config,'cleanup-demo',{runsRoot:demo.runs_root}).slice(6)).toEqual(['demo-cleanup',demo.runs_root]);
+  expect(() => buildArgv(config,'cleanup-demo',{runsRoot:config.runsRoot})).toThrow();
 });
 test('wire envelopes reject versions, unknown fields and unsafe artifact paths', () => {
   expect(doctorWire(doctor)).toEqual(doctor); expect(snapshotWire(snapshot())).toEqual(snapshot()); expect(receiptWire(receipt())).toEqual(receipt()); expect(demoWire(demo)).toEqual(demo);
@@ -225,4 +227,87 @@ for(const [id,path,request,match] of [
 });
 test('actions require an explicit rendered subject before even a doctor probe',async()=>{
   const h=harness();await h.c.select('demo-run');const before=h.calls.length;await h.c.action('validate-run');expect(h.calls.length).toBe(before);
+});
+test('demo temp directory is cleaned up on hide, chooser, open, and aborted setup',async()=>{
+  const cleaned=[];
+  const h=harness({cleanupDemo:async root=>{cleaned.push(root);}});
+  await h.c.demo();
+  await h.c.hide();
+  expect(cleaned).toEqual([demo.runs_root]);
+  await h.c.demo();
+  await h.c.chooser();
+  expect(cleaned).toEqual([demo.runs_root,demo.runs_root]);
+  await h.c.demo();
+  await h.c.open('client-run');
+  expect(cleaned).toEqual([demo.runs_root,demo.runs_root,demo.runs_root]);
+});
+test('wire and launcher support operator_insights and export-editor draft receipts', () => {
+  const argv = buildArgv(config, 'action', { runId: 'demo-run', operation: 'export-editor', fingerprint: H });
+  expect(argv.slice(6)).toEqual(['cockpit', 'action', '--policy-root', config.coreRoot, '--runs-root', config.runsRoot, '--run-id', 'demo-run', '--operation', 'export-editor', '--expected-fingerprint', H]);
+  const withInsights = {
+    ...snapshot(),
+    permitted_actions: ['validate-input', 'validate-run', 'render-report', 'export-editor'],
+    operator_insights: {
+      top_wasted_spend: {
+        currency: 'USD',
+        total_wasted_spend: 325.5,
+        search_term_bleed_count: 1,
+        zombie_sku_count: 1,
+        bleeder_sku_count: 1,
+        fatigued_creative_count: 0,
+        items: [
+          { kind: 'search_term', platform: 'google', label: 'free shoes', spend: 185.5, currency: 'USD', detail: 'Zero conversions in Search' },
+          { kind: 'bleeder_sku', platform: 'google', label: 'SKU-1', spend: 140, currency: 'USD', detail: 'Zero conversions on active spend' },
+          { kind: 'zombie_sku', platform: 'google', label: 'SKU-Z', spend: 0, currency: 'USD', detail: 'Zero impressions' },
+        ],
+      },
+      mer_summary: {
+        currency: 'USD',
+        spend: 1000,
+        platform_revenue: 6000,
+        business_revenue: 4000,
+        blended_mer: 4,
+        platform_roas: 6,
+        attribution_overclaim_pct: 50,
+        overclaim_flag: true,
+      },
+    },
+  };
+  expect(snapshotWire(withInsights)).toEqual(withInsights);
+  expect(() => snapshotWire({ ...withInsights, operator_insights: { ...withInsights.operator_insights, unexpected: true } })).toThrow();
+  const exportReceipt = { ...receipt('demo-run', 'export-editor'), review_status: 'draft_for_human_review' };
+  expect(receiptWire(exportReceipt)).toEqual(exportReceipt);
+  expect(() => receiptWire({ ...exportReceipt, review_status: 'auto_apply' })).toThrow();
+
+  const mixedInsights = {
+    ...snapshot(),
+    operator_insights: {
+      top_wasted_spend: {
+        currency: null,
+        total_wasted_spend: null,
+        search_term_bleed_count: 1,
+        zombie_sku_count: 0,
+        bleeder_sku_count: 0,
+        disapproved_sku_count: 1,
+        fatigued_creative_count: 0,
+        mixed_currency_note: 'Mixed currencies (EUR, USD): cross-currency wasted-spend totals and blended MER are suppressed',
+        items: [
+          { kind: 'search_term', platform: 'google', label: 'free shoes', spend: 100, currency: 'USD', detail: 'Zero conversions' },
+          { kind: 'disapproved_sku', platform: 'google', label: 'SKU-D', spend: 25, currency: 'EUR', detail: 'Disapproved SKU' },
+        ],
+      },
+      mer_summary: null,
+    },
+  };
+  expect(snapshotWire(mixedInsights)).toEqual(mixedInsights);
+});
+test('wire rejects and safeText strips invisible bidi, zero-width, BOM, and Unicode tag-block characters', () => {
+  const hiddenChars = ['\u061c', '\u200b', '\u200e', '\u200f', '\u2060', '\u2066', '\u206f', '\ufeff', '\u{e0001}', '\u{e007f}'];
+  for (const ch of hiddenChars) {
+    expect(safeText(`ok${ch}text`)).toBe('ok text');
+    const badSnap = { ...snapshot(), phase: `phase${ch}hidden` };
+    expect(() => snapshotWire(badSnap)).toThrow();
+    const badReceipt = { ...receipt(), diagnostics: [`diag${ch}hidden`] };
+    expect(() => receiptWire(badReceipt)).toThrow();
+  }
 });

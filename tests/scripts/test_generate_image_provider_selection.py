@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent / "scripts"
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent / "plugins" / "paid-ads" / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import generate_image  # noqa: E402
@@ -245,8 +245,8 @@ def test_environment_selection_is_recorded_exactly(monkeypatch, tmp_path, capsys
 
 
 def test_script_and_reference_forbid_implicit_provider_model_selection(repo_root):
-    script = (repo_root / "scripts/generate_image.py").read_text(encoding="utf-8")
-    reference = (repo_root / "ads/references/image-providers.md").read_text(
+    script = (repo_root / "plugins/paid-ads/scripts/generate_image.py").read_text(encoding="utf-8")
+    reference = (repo_root / "plugins/paid-ads/skills/ads/references/image-providers.md").read_text(
         encoding="utf-8"
     )
     normalized_reference = " ".join(reference.split())
@@ -282,3 +282,84 @@ def test_openai_request_omits_response_format_which_gpt_image_models_reject(monk
     monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=_Client))
     assert generate_image.generate_openai("a prompt", 1024, 1024, "test-key", "gpt-image-1") == _VALID_PNG
     assert "response_format" not in seen and seen["size"] == "1024x1024" and seen["model"] == "gpt-image-1"
+
+
+def test_generate_gemini_validates_reference_png_even_when_called_directly(tmp_path):
+    invalid = tmp_path / "bad.png"
+    invalid.write_bytes(b"not a png")
+    with pytest.raises(ValueError, match="valid supported PNG"):
+        generate_image.generate_gemini("prompt", 1080, 1080, "key", "model", str(invalid))
+
+    good = tmp_path / "good.png"
+    good.write_bytes(_VALID_PNG)
+    link = tmp_path / "link.png"
+    link.symlink_to(good)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        generate_image.generate_gemini("prompt", 1080, 1080, "key", "model", str(link))
+
+
+def test_batch_loader_rejects_oversized_and_symlinked_batch_files(tmp_path, monkeypatch):
+    oversized = tmp_path / "big.json"
+    oversized.write_bytes(b" " * (generate_image.MAX_BATCH_FILE_BYTES + 1))
+    with pytest.raises(ValueError, match="1 MiB limit"):
+        generate_image._load_batch_jobs(oversized)
+
+    real = tmp_path / "real.json"
+    real.write_text("[]", encoding="utf-8")
+    link = tmp_path / "link.json"
+    link.symlink_to(real)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        generate_image._load_batch_jobs(link)
+
+    with pytest.raises(ValueError, match="traversal"):
+        generate_image._load_batch_jobs("../outside.json")
+
+
+def test_dims_from_ratio_accepts_uppercase_x_and_gemini_guards_empty_candidates(monkeypatch):
+    import types
+
+    assert generate_image._dims_from_ratio("1200X628") == (1200, 628)
+
+    class _FakeModels:
+        def generate_content(self, **_kwargs):
+            return types.SimpleNamespace(candidates=[])
+
+    class _FakeClient:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+            self.models = _FakeModels()
+
+    fake_types = types.SimpleNamespace(
+        GenerateContentConfig=lambda **kw: kw,
+        ImageConfig=lambda **kw: kw,
+        HttpOptions=lambda **kw: kw,
+    )
+    fake_genai = types.SimpleNamespace(Client=_FakeClient, types=fake_types)
+    fake_google = types.SimpleNamespace(genai=fake_genai)
+    monkeypatch.setitem(sys.modules, "google", fake_google)
+    monkeypatch.setitem(sys.modules, "google.genai", fake_genai)
+    monkeypatch.setitem(sys.modules, "google.genai.types", fake_types)
+
+    with pytest.raises(RuntimeError, match="No candidates in Gemini response"):
+        generate_image.generate_gemini("prompt", 1080, 1080, "key", "model")
+
+
+def test_openai_sdk_client_receives_bounded_timeout_when_supported(monkeypatch):
+    import types
+
+    captured = {}
+
+    class _Images:
+        def generate(self, **_kwargs):
+            item = types.SimpleNamespace(b64_json=base64.b64encode(_VALID_PNG).decode())
+            return types.SimpleNamespace(data=[item])
+
+    class _Client:
+        def __init__(self, *, api_key, timeout=None, http_client=None):
+            captured["timeout"] = timeout
+            captured["http_client"] = http_client
+            self.images = _Images()
+
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=_Client))
+    assert generate_image.generate_openai("prompt", 1024, 1024, "key", "gpt-image-1") == _VALID_PNG
+    assert captured["timeout"] == 120.0

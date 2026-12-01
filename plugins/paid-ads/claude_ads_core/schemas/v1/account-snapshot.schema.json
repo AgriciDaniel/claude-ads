@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-marketing-hub:claude-ads:schema:core:v1:account-snapshot.schema.json",
+  "title": "AccountSnapshot v1 (with backward-compatible v2 additive fields)",
+  "type": "object",
+  "required": ["schema_version", "account", "window", "currency", "campaigns", "creatives", "conversions", "budgets"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "account": {
+      "type": "object",
+      "required": ["platform", "account_id"],
+      "properties": {
+        "platform": {"enum": ["google", "meta", "youtube", "linkedin", "tiktok", "microsoft", "apple", "amazon", "reddit", "pinterest", "snapchat", "x"]},
+        "account_id": {"type": "string", "minLength": 1},
+        "name": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "window": {
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {
+        "start": {"type": "string", "format": "date"},
+        "end": {"type": "string", "format": "date"}
+      },
+      "additionalProperties": false
+    },
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+    "spend": {"type": ["number", "null"], "minimum": 0},
+    "impressions": {"type": ["number", "null"], "minimum": 0},
+    "clicks": {"type": ["number", "null"], "minimum": 0},
+    "conversion_value": {"type": ["number", "null"], "minimum": 0},
+    "reach": {"type": ["number", "null"], "minimum": 0},
+    "frequency": {"type": ["number", "null"], "minimum": 0},
+    "conv_1d_view": {"type": ["number", "null"], "minimum": 0},
+    "conv_7d_click": {"type": ["number", "null"], "minimum": 0},
+    "business_revenue": {"type": ["number", "null"], "minimum": 0},
+    "campaigns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "campaign_id": {"type": "string"},
+          "name": {"type": "string"},
+          "status": {"type": "string"},
+          "spend": {"type": ["number", "null"], "minimum": 0},
+          "impressions": {"type": ["number", "null"], "minimum": 0},
+          "clicks": {"type": ["number", "null"], "minimum": 0},
+          "conversions": {"type": ["number", "null"], "minimum": 0},
+          "conversion_value": {"type": ["number", "null"], "minimum": 0},
+          "bidding_strategy": {"type": ["string", "null"]},
+          "target_cpa": {"type": ["number", "null"], "minimum": 0},
+          "target_roas": {"type": ["number", "null"], "minimum": 0},
+          "search_is": {"type": ["number", "null"], "minimum": 0},
+          "is_lost_budget": {"type": ["number", "null"], "minimum": 0},
+          "is_lost_rank": {"type": ["number", "null"], "minimum": 0},
+          "reach": {"type": ["number", "null"], "minimum": 0},
+          "frequency": {"type": ["number", "null"], "minimum": 0},
+          "conv_1d_view": {"type": ["number", "null"], "minimum": 0},
+          "conv_7d_click": {"type": ["number", "null"], "minimum": 0}
+        },
+        "additionalProperties": true
+      }
+    },
+    "creatives": {"type": "array", "items": {"type": "object"}},
+    "conversions": {"type": "array", "items": {"type": "object"}},
+    "budgets": {"type": "array", "items": {"type": "object"}},
+    "search_terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "search_term": {"type": "string"},
+          "campaign_id": {"type": "string"},
+          "campaign_name": {"type": "string"},
+          "match_type": {"type": "string"},
+          "impressions": {"type": ["number", "null"], "minimum": 0},
+          "clicks": {"type": ["number", "null"], "minimum": 0},
+          "spend": {"type": ["number", "null"], "minimum": 0},
+          "conversions": {"type": ["number", "null"], "minimum": 0},
+          "conversion_value": {"type": ["number", "null"], "minimum": 0}
+        },
+        "additionalProperties": true
+      }
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "keyword": {"type": "string"},
+          "text": {"type": "string"},
+          "is_negative": {"type": ["boolean", "null"]},
+          "scope": {"type": ["string", "null"]},
+          "match_type": {"type": ["string", "null"]},
+          "campaign_id": {"type": ["string", "null"]},
+          "ad_group_id": {"type": ["string", "null"]},
+          "status": {"type": ["string", "null"]},
+          "impressions": {"type": ["number", "null"], "minimum": 0},
+          "clicks": {"type": ["number", "null"], "minimum": 0},
+          "spend": {"type": ["number", "null"], "minimum": 0},
+          "conversions": {"type": ["number", "null"], "minimum": 0}
+        },
+        "additionalProperties": true
+      }
+    },
+    "conversion_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "primary_for_goal": {"type": ["boolean", "null"]},
+          "counting_type": {"type": ["string", "null"]},
+          "origin": {"type": ["string", "null"]},
+          "mutable": {"type": ["boolean", "null"]},
+          "status": {"type": ["string", "null"]},
+          "category": {"type": ["string", "null"]}
+        },
+        "additionalProperties": true
+      }
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {"type": "string"},
+          "title": {"type": "string"},
+          "impressions": {"type": ["number", "null"], "minimum": 0},
+          "clicks": {"type": ["number", "null"], "minimum": 0},
+          "spend": {"type": ["number", "null"], "minimum": 0},
+          "conversions": {"type": ["number", "null"], "minimum": 0},
+          "conversion_value": {"type": ["number", "null"], "minimum": 0},
+          "approval_status": {"type": ["string", "null"]},
+          "price_competitiveness": {"type": ["string", "number", "null"]}
+        },
+        "additionalProperties": true
+      }
+    },
+    "pmax_channels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "campaign_id": {"type": "string"},
+          "campaign_name": {"type": "string"},
+          "channel": {"type": "string"},
+          "spend": {"type": ["number", "null"], "minimum": 0},
+          "impressions": {"type": ["number", "null"], "minimum": 0},
+          "clicks": {"type": ["number", "null"], "minimum": 0},
+          "conversions": {"type": ["number", "null"], "minimum": 0},
+          "conversion_value": {"type": ["number", "null"], "minimum": 0},
+          "using_product_data": {"type": ["boolean", "null"]},
+          "using_video": {"type": ["boolean", "null"]}
+        },
+        "additionalProperties": true
+      }
+    },
+    "creative_windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "creative_id": {"type": "string"},
+          "creative_name": {"type": "string"},
+          "entity_id": {"type": ["string", "null"]},
+          "spend_7d": {"type": ["number", "null"], "minimum": 0},
+          "impressions_7d": {"type": ["number", "null"], "minimum": 0},
+          "clicks_7d": {"type": ["number", "null"], "minimum": 0},
+          "conversions_7d": {"type": ["number", "null"], "minimum": 0},
+          "frequency_7d": {"type": ["number", "null"], "minimum": 0},
+          "ctr_7d": {"type": ["number", "null"], "minimum": 0},
+          "cpa_7d": {"type": ["number", "null"], "minimum": 0},
+          "spend_28d": {"type": ["number", "null"], "minimum": 0},
+          "frequency_28d": {"type": ["number", "null"], "minimum": 0},
+          "ctr_28d": {"type": ["number", "null"], "minimum": 0},
+          "cpa_28d": {"type": ["number", "null"], "minimum": 0}
+        },
+        "additionalProperties": true
+      }
+    },
+    "account_signals": {"type": "object", "additionalProperties": true}
+  },
+  "additionalProperties": true
+}

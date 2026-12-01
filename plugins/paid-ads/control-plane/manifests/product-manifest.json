@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "name": "paid-ads",
+  "product": "claude-ads",
+  "version": "3.0.0",
+  "release_line": "v3",
+  "repository": "https://github.com/AgriciDaniel/claude-ads",
+  "repository_visibility": "public",
+  "primary_runtime": "claude-code",
+  "portable_standard": "agent-skills",
+  "canonical_command": "/ads",
+  "runtime_commands": {
+    "claude_standalone_skill": "/ads",
+    "claude_plugin": "/paid-ads:ads"
+  },
+  "canonical_machine_output": "versioned-json",
+  "human_renderers": ["markdown", "html", "pdf"],
+  "default_mutation_mode": "read-only",
+  "primary_audience": ["agency", "consultant", "in-house-paid-media"],
+  "target_platforms": [
+    "google", "meta", "youtube", "linkedin", "tiktok", "microsoft",
+    "apple", "amazon", "reddit", "pinterest", "snapchat", "x"
+  ],
+  "public_commands": [
+    "setup", "audit", "math", "plan", "create", "launch", "monitor", "optimize",
+    "experiment", "report", "research refresh", "validate", "status", "next"
+  ],
+  "public_release_authorized": true,
+  "contract_documents": [
+    "control-plane/PRODUCT_BOUNDARIES.md",
+    "control-plane/PUBLISHING_POLICY.md",
+    "control-plane/RELEASE_REQUIREMENTS.md"
+  ],
+  "optional_components": [
+    {
+      "id": "ads-cockpit",
+      "display_name": "Claude Ads Cockpit",
+      "version": "0.2.0",
+      "source": "mods/claude-ads-cockpit",
+      "default_enabled": false,
+      "status": "development-candidate",
+      "runtime": "claude-code-mods",
+      "command": "/ads-cockpit",
+      "machine_contracts": [
+        "cockpit-index",
+        "cockpit-snapshot",
+        "cockpit-action-receipt"
+      ],
+      "mutation_authority": "local-validation-and-report-output-only",
+      "native_acceptance": "pending"
+    }
+  ]
+}
