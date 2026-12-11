@@ -47,7 +47,7 @@ The registered sources below cover only the measurement, API, and import foundat
 - Developer tokens were sunset on 2026-09-09. Access levels attach to the Google Cloud project that owns the OAuth credentials or service account, and a developer-token header is optional and ignored. A Test-access project calling a production account returns `CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION` on `v25`+ (`ACTION_NOT_PERMITTED` on older versions). Do not treat a developer token as the access credential or its absence as a finding (`CLM-0222`).
 
 ### Enhanced Conversions (`G43`), Data Manager API, and Google Tag Gateway (`G44`, `G57`)
-- **API `v26` breaking change (`G43`):** `enhanced_conversions_for_leads_enabled` is removed. Audit Enhanced Conversions enablement by querying `Customer.enablement_setting` and `Customer.effective_enablement_setting` (`ON`/`OFF`, MCC-aware) per `gaql-notes.md` (`CLM-0007`).
+- **API `v26` breaking change (`G43`):** `enhanced_conversions_for_leads_enabled` is removed. Audit Enhanced Conversions enablement by querying `customer.conversion_tracking_setting.enablement_setting` and `customer.conversion_tracking_setting.effective_enablement_setting` (`ON`/`OFF`, MCC-aware) per `gaql-notes.md` (`CLM-0007`).
 - **2026 legacy API upload restrictions:** Legacy Google Ads API upload paths face 2026 restrictions (Customer Match from 2026-04-01; Offline Conversion Import and Enhanced Conversions for Leads from 2026-06-15; IP and session attributes from February 2026). Direct new and migrated first-party data pipelines to the Data Manager API (`datamanager.googleapis.com`) and verify first-party **Google Tag Gateway** deployment (Cloudflare, Fastly, Akamai, or Cloud Load Balancing) where applicable.
 
 ### Performance Max (`G07`, `G-PM5`, `G-PM6`)
@@ -89,7 +89,7 @@ Disposition legend:
 | ID | Audit intent | Runtime disposition |
 |---|---|---|
 | G42 | Conversion actions defined | `tier1-scored` |
-| G43 | Enhanced conversions applicability and status via enablement settings | `tier1-scored`: query `Customer.enablement_setting` and `Customer.effective_enablement_setting` per `gaql-notes.md`. |
+| G43 | Enhanced conversions applicability and status via enablement settings | `tier1-scored`: query `customer.conversion_tracking_setting.enablement_setting` and `customer.conversion_tracking_setting.effective_enablement_setting` per `gaql-notes.md`. |
 | G44 | Server-side tracking, Data Manager API, and Google Tag Gateway | `conditional` |
 | G45 | Consent signals and regional requirements | `tier1-scored` |
 | G46 | Conversion window appropriate | `conditional` |
