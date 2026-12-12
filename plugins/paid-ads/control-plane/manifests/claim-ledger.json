@@ -970,7 +970,7 @@
     },
     {
       "id": "CLM-0225",
-      "statement": "Google is retiring Dynamic Search Ads in favour of AI Max for Search, but its posts conflict on timing: the June 11, 2026 developer post says DSA creation is removed in January 2027 and automatic upgrades begin in February 2027, while the August 12, 2026 developer post gives a February 1 to 28, 2027 automigration window and says DSA ad group creation will be removed without a separate date. Treat January 2027 as the earliest creation cutoff. API v26 exposes campaign.ai_max_setting.enable_ai_max, campaign.text_guidelines, segments.search_term_match_source, and ai_max_search_term_ad_combination_view for AI Max readiness and reporting.",
+      "statement": "Google is retiring Dynamic Search Ads, but its posts conflict on the upgrade target (Performance Max or AI-powered Search in June, standard Search ad groups with AI Max in August) and on timing: the June 11, 2026 developer post says DSA creation is removed in January 2027 and automatic upgrades begin in February 2027, while the August 12, 2026 developer post gives a February 1 to 28, 2027 automigration window and says DSA ad group creation will be removed without a separate date. Treat January 2027 as the earliest creation cutoff. API v26 exposes campaign.ai_max_setting.enable_ai_max, campaign.text_guidelines, segments.search_term_match_source, and ai_max_search_term_ad_combination_view for AI Max readiness and reporting.",
       "scope": "Google DSA retirement timing (conflicting January vs February 2027 statements and conflicting upgrade targets) and v26 AI Max API surfaces verified 2026-12-12",
       "classification": "evidence-based",
       "verdict": "verified",
