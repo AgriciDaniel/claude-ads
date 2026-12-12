@@ -46,12 +46,13 @@ The registered sources below cover only the measurement, API, and import foundat
   ads under them, through `/campaign/create/`, `/campaign/copy/task/create/`,
   `/adgroup/create/`, `/ad/create/`, and `/ad/aco/create/` for the **Sales, App
   Promotion, and Lead Generation** objectives, directing integrations to the
-  **Upgraded Smart+ APIs**. The
-  banner does not mention **GMV Max**; verify TikTok Shop routing separately
-  before advising on it.
+  **Upgraded Smart+ APIs**. The banner does not mention **GMV Max**; verify
+  TikTok Shop routing separately before advising on it.
 - Flag any API automation or campaign-creation workflow still calling those
-  Legacy Manual Flow endpoints for non-Search campaigns ahead of 2027-01-01. Active `v1.3` BASIC reporting (`CLM-0204`) remains separate and
-  supports `ad_id_v2` across Manual Ads, Smart+, and Upgraded Smart+ campaigns.
+  Legacy Manual Flow endpoints for non-Search Sales, App Promotion, or Lead
+  Generation campaigns ahead of 2027-01-01. Active `v1.3` BASIC reporting
+  (`CLM-0204`) remains separate and supports `ad_id_v2` across Manual Ads,
+  Smart+, and Upgraded Smart+ campaigns.
 
 ## Control registry
 
