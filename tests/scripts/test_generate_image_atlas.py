@@ -180,7 +180,7 @@ def test_atlas_terminal_failure_statuses_stop_without_download(monkeypatch, slee
 
 
 @pytest.mark.parametrize("status", ["succeeded", "canceled", "running", 7])
-def test_atlas_unknown_status_is_an_error(monkeypatch, sleeps, status):
+def test_atlas_unlisted_status_is_an_error(monkeypatch, sleeps, status):
     transport = _install(monkeypatch, [_submitted(), _poll(status)])
 
     with pytest.raises(RuntimeError, match="status"):
