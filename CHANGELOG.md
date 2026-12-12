@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+* **PDF reports on macOS Homebrew installs (#105):** when WeasyPrint is
+  installed but Pango and GLib live in the Homebrew library folder, PDF
+  rendering now retries in a child process with `DYLD_FALLBACK_LIBRARY_PATH`
+  set, and the error now names the missing native libraries instead of asking
+  to install WeasyPrint. Thanks to `@juliandickie` for the report and the
+  confirmed workaround.
+
 ## [3.0.0] - 2026-12-02
 
 ### Breaking changes
