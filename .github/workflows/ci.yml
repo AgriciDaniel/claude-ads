@@ -52,7 +52,7 @@ jobs:
           else
             echo "run_installer_matrix=false" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$changed" | grep -Eq '^(plugins/paid-ads/claude_ads_core/(reporting|_pdf_render_child)\.py$|plugins/paid-ads/requirements\.lock$|tests/core/test_reporting_macos_pdf\.py$|\.github/workflows/ci\.yml$)'; then
+          if echo "$changed" | grep -Eq '^(plugins/paid-ads/claude_ads_core/(reporting|_pdf_render_child|cli|__main__)\.py$|plugins/paid-ads/requirements\.lock$|requirements-dev\.lock$|pyproject\.toml$|\.github/requirements-schema-tests\.lock$|tests/conftest\.py$|tests/core/(test_reporting_macos_pdf|test_contracts)\.py$|tests/fixtures/reports/|\.github/workflows/ci\.yml$)'; then
             echo "run_macos_pdf=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_macos_pdf=false" >> "$GITHUB_OUTPUT"
@@ -244,7 +244,7 @@ jobs:
   macos-pdf:
     # Issue #105: a Python that dyld starts without /opt/homebrew/lib cannot load
     # a Homebrew Pango in process. This renders a real PDF on macOS with
-    # Homebrew Pango and a python.org based Python, so the renderer's child
+    # Homebrew Pango and the actions/setup-python Python, so the renderer's child
     # process retry is exercised end to end.
     name: PDF render on macOS with Homebrew Pango
     needs: [changes]
@@ -487,7 +487,7 @@ jobs:
   validate:
     name: validate
     if: always()
-    needs: [changes, repository-audit, core-tests, full-tests, installer-matrix, managed-install-matrix, linux-floor, package-smoke]
+    needs: [changes, repository-audit, core-tests, full-tests, installer-matrix, macos-pdf, managed-install-matrix, linux-floor, package-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -496,10 +496,12 @@ jobs:
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           RUN_INSTALLER_MATRIX: ${{ needs.changes.outputs.run_installer_matrix }}
+          RUN_MACOS_PDF: ${{ needs.changes.outputs.run_macos_pdf }}
           REPOSITORY_AUDIT_RESULT: ${{ needs.repository-audit.result }}
           CORE_TESTS_RESULT: ${{ needs.core-tests.result }}
           FULL_TESTS_RESULT: ${{ needs.full-tests.result }}
           INSTALLER_MATRIX_RESULT: ${{ needs.installer-matrix.result }}
+          MACOS_PDF_RESULT: ${{ needs.macos-pdf.result }}
           MANAGED_INSTALL_MATRIX_RESULT: ${{ needs.managed-install-matrix.result }}
           LINUX_FLOOR_RESULT: ${{ needs.linux-floor.result }}
           PACKAGE_SMOKE_RESULT: ${{ needs.package-smoke.result }}
@@ -523,4 +525,8 @@ jobs:
                 exit 1
               fi
             done
+          fi
+          if [ "$RUN_MACOS_PDF" = "true" ] && [ "$MACOS_PDF_RESULT" != "success" ]; then
+            echo "Required macOS PDF gate did not succeed: $MACOS_PDF_RESULT" >&2
+            exit 1
           fi
