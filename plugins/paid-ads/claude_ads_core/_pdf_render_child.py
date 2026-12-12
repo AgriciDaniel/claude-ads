@@ -9,13 +9,28 @@ are reported through exit codes, never through stdout.
 
 from __future__ import annotations
 
-import importlib
+import os
 import sys
 
 from . import reporting
 
 
+def _claim_stdout() -> int:
+    """Keep the real stdout for the PDF and point fd 1 and sys.stdout at stderr.
+
+    Anything a library prints, from Python or from C, then lands on stderr and
+    can never corrupt the PDF bytes the parent reads from stdout.
+    """
+
+    sys.stdout.flush()
+    pdf_fd = os.dup(1)
+    os.dup2(2, 1)
+    sys.stdout = sys.stderr
+    return pdf_fd
+
+
 def main() -> int:
+    pdf_fd = _claim_stdout()
     limit = reporting._PDF_CHILD_MAX_BYTES
     payload = sys.stdin.buffer.read(limit + 1)
     if len(payload) > limit:
@@ -25,8 +40,10 @@ def main() -> int:
     except UnicodeDecodeError:
         return reporting._PDF_CHILD_EXIT_RENDER_FAILED
     try:
-        weasyprint = importlib.import_module("weasyprint")
-    except (ImportError, OSError):
+        weasyprint = reporting._import_weasyprint()
+    except ImportError:
+        return reporting._PDF_CHILD_EXIT_PACKAGE_MISSING
+    except OSError:
         return reporting._PDF_CHILD_EXIT_LIBRARY
     try:
         result = reporting._write_pdf(weasyprint, source)
@@ -36,6 +53,6 @@ def main() -> int:
         return reporting._PDF_CHILD_EXIT_RENDER_FAILED
     if len(result) > limit:
         return reporting._PDF_CHILD_EXIT_OVERSIZE
-    sys.stdout.buffer.write(result)
-    sys.stdout.buffer.flush()
+    with os.fdopen(pdf_fd, "wb") as pdf_out:
+        pdf_out.write(result)
     return 0

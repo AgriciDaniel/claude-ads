@@ -7,6 +7,7 @@ embedding the source bundle in the output.
 
 from __future__ import annotations
 
+import contextlib
 import html
 import importlib
 import json
@@ -417,16 +418,25 @@ _PDF_CHILD_MARKER = "CLAUDE_ADS_PDF_RENDER_CHILD"
 _PDF_CHILD_TIMEOUT_SECONDS = 120
 # Report PDFs are usually well under 1 MiB. 64 MiB caps the HTML sent to the child
 # and the PDF it may return: the child exits with _PDF_CHILD_EXIT_OVERSIZE instead
-# of writing more, and the parent rejects any larger stdout as defense in depth.
+# of writing more. The parent also checks the size of what it read once the child
+# exits, which is a result check, not a bound on the memory used while reading.
 _PDF_CHILD_MAX_BYTES = 64 * 1024 * 1024
 _PDF_CHILD_EXIT_LIBRARY = 3
 _PDF_CHILD_EXIT_FETCH_DENIED = 4
 _PDF_CHILD_EXIT_RENDER_FAILED = 5
 _PDF_CHILD_EXIT_OVERSIZE = 6
+_PDF_CHILD_EXIT_PACKAGE_MISSING = 7
+# argv[1] is this package's parent folder. Later arguments are the parent's own
+# sys.path entries, so a WeasyPrint the parent could find (user site, PYTHONPATH)
+# is found by the isolated child too.
 _PDF_CHILD_BOOTSTRAP = (
     "import sys; sys.path.insert(0, sys.argv[1]); "
+    "sys.path.extend(p for p in sys.argv[2:] if p not in sys.path); "
     "from claude_ads_core._pdf_render_child import main; raise SystemExit(main())"
 )
+# dyld's documented default fallback folders. Setting DYLD_FALLBACK_LIBRARY_PATH
+# replaces the defaults, so a value built from scratch keeps them at the end.
+_DYLD_DEFAULT_FALLBACK = ("/usr/local/lib", "/usr/lib")
 
 
 def _is_macos() -> bool:
@@ -435,6 +445,18 @@ def _is_macos() -> bool:
 
 def _directory_exists(path: str) -> bool:
     return os.path.isdir(path)
+
+
+def _import_weasyprint() -> Any:
+    """Import WeasyPrint with anything it prints sent to stderr, not stdout.
+
+    WeasyPrint prints an installation help banner to stdout when its native
+    libraries fail to load. stdout can carry a PDF or JSON result, so the banner
+    must never reach it.
+    """
+
+    with contextlib.redirect_stdout(sys.stderr):
+        return importlib.import_module("weasyprint")
 
 
 def _native_library_message() -> str:
@@ -463,7 +485,8 @@ def _macos_retry_library_path() -> str | None:
     present = [part for part in existing.split(":") if part]
     candidates: list[str] = []
     prefix = os.environ.get("HOMEBREW_PREFIX", "").strip()
-    if prefix:
+    # Only an absolute prefix that cannot split or end the colon separated list.
+    if prefix and os.path.isabs(prefix) and ":" not in prefix and "\0" not in prefix:
         candidates.append(os.path.join(prefix, "lib"))
     candidates.extend(("/opt/homebrew/lib", "/usr/local/lib"))
     added: list[str] = []
@@ -474,7 +497,9 @@ def _macos_retry_library_path() -> str | None:
             added.append(candidate)
     if not added:
         return None
-    return ":".join([existing, *added]) if existing else ":".join(added)
+    if existing:
+        return ":".join([existing, *added])
+    return ":".join([*added, *(path for path in _DYLD_DEFAULT_FALLBACK if path not in added)])
 
 
 def _render_pdf_in_child(source: str, library_path: str) -> bytes:
@@ -484,12 +509,14 @@ def _render_pdf_in_child(source: str, library_path: str) -> bytes:
     if len(payload) > _PDF_CHILD_MAX_BYTES:
         raise ReportRenderError("PDF source exceeds the renderer size limit")
     package_parent = str(Path(__file__).resolve().parent.parent)
+    cwd = os.getcwd()
+    search_path = [entry for entry in sys.path if entry and entry != cwd and os.path.isabs(entry)]
     env = dict(os.environ)
     env[_DYLD_FALLBACK_VAR] = library_path
     env[_PDF_CHILD_MARKER] = "1"
     try:
         completed = subprocess.run(
-            [sys.executable, "-I", "-c", _PDF_CHILD_BOOTSTRAP, package_parent],
+            [sys.executable, "-I", "-c", _PDF_CHILD_BOOTSTRAP, package_parent, *search_path],
             input=payload,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -508,6 +535,8 @@ def _render_pdf_in_child(source: str, library_path: str) -> bytes:
     output = completed.stdout
     if code == _PDF_CHILD_EXIT_LIBRARY:
         raise PDFDependencyError(_native_library_message())
+    if code == _PDF_CHILD_EXIT_PACKAGE_MISSING:
+        raise PDFDependencyError(_PDF_PACKAGE_MISSING)
     if code == _PDF_CHILD_EXIT_FETCH_DENIED:
         raise ReportRenderError(_URL_FETCH_DENIED)
     if code == _PDF_CHILD_EXIT_OVERSIZE:
@@ -558,7 +587,7 @@ def _render_pdf_layout(bundle: Mapping[str, Any]) -> bytes:
     source = _render_html_layout(bundle)
     library_path: str | None = None
     try:
-        weasyprint = importlib.import_module("weasyprint")
+        weasyprint = _import_weasyprint()
     except ImportError as exc:
         raise PDFDependencyError(_PDF_PACKAGE_MISSING) from exc
     except OSError as exc:

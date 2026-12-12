@@ -88,8 +88,10 @@ def test_darwin_library_failure_retries_in_child_with_homebrew_dyld_path(monkeyp
 
     assert len(recorder.calls) == 1
     args, kwargs = recorder.calls[0]
-    assert args == [sys.executable, "-I", "-c", reporting._PDF_CHILD_BOOTSTRAP, PACKAGE_PARENT]
-    assert "claude_ads_core._pdf_render_child" in args[3]
+    assert args[:5] == [sys.executable, "-I", "-c", reporting._PDF_CHILD_BOOTSTRAP, PACKAGE_PARENT]
+    # The parent's own absolute sys.path entries follow, never the empty entry or cwd.
+    assert all(os.path.isabs(entry) for entry in args[5:])
+    assert os.getcwd() not in args[5:]
     assert kwargs["env"]["DYLD_FALLBACK_LIBRARY_PATH"] == "/custom/lib:/brew/prefix/lib:/opt/homebrew/lib"
     assert kwargs["env"][reporting._PDF_CHILD_MARKER] == "1"
     assert kwargs["input"] == reporting._render_html_layout(_bundle()).encode("utf-8")
@@ -106,7 +108,19 @@ def test_darwin_retry_without_existing_value_dedupes_and_keeps_order(monkeypatch
 
     assert _render_pdf_layout(_bundle()) == FAKE_PDF
     env = recorder.calls[0][1]["env"]
-    assert env["DYLD_FALLBACK_LIBRARY_PATH"] == "/opt/homebrew/lib:/usr/local/lib"
+    # A value built from scratch keeps dyld's default fallback folders at the end.
+    assert env["DYLD_FALLBACK_LIBRARY_PATH"] == "/opt/homebrew/lib:/usr/local/lib:/usr/lib"
+
+
+@pytest.mark.parametrize("prefix", ["relative/brew", "/brew:/evil", "/brew\0x"])
+def test_darwin_ignores_an_unsafe_homebrew_prefix(monkeypatch, macos_library_failure, prefix):
+    existing, recorder = macos_library_failure
+    existing.update({"relative/brew/lib", "/brew:/evil/lib", "/brew\0x/lib"})
+    monkeypatch.setattr(reporting.os, "environ", {**os.environ, "HOMEBREW_PREFIX": prefix})
+
+    assert _render_pdf_layout(_bundle()) == FAKE_PDF
+    env = recorder.calls[0][1]["env"]
+    assert env["DYLD_FALLBACK_LIBRARY_PATH"] == "/opt/homebrew/lib:/usr/local/lib:/usr/lib"
 
 
 def test_darwin_does_not_retry_when_the_variable_would_not_change(monkeypatch, macos_library_failure):
@@ -168,6 +182,7 @@ def test_linux_library_failure_does_not_retry(monkeypatch, macos_library_failure
         (4, b"", ReportRenderError, "URL fetching is disabled"),
         (5, b"", ReportRenderError, "PDF rendering failed in the renderer process"),
         (6, b"", ReportRenderError, "size limit"),
+        (7, b"", PDFDependencyError, "optional 'weasyprint' package"),
         (1, b"", ReportRenderError, "exited with status 1"),
         (0, b"", ReportRenderError, "invalid result"),
         (0, b"<html>not a pdf</html>", ReportRenderError, "invalid result"),
@@ -270,3 +285,89 @@ def test_retry_path_maps_a_denied_fetch_in_the_real_child(monkeypatch):
     with pytest.raises(ReportRenderError, match="URL fetching is disabled") as caught:
         _render_pdf_layout(_bundle())
     assert not isinstance(caught.value, PDFDependencyError)
+
+
+def test_weasyprint_import_output_never_reaches_stdout(monkeypatch, capsys):
+    def noisy(name: str, *args, **kwargs):
+        if name == "weasyprint":
+            print("WeasyPrint could not import some external libraries.")
+            raise OSError("cannot load library 'libgobject-2.0-0'")
+        return REAL_IMPORT_MODULE(name, *args, **kwargs)
+
+    monkeypatch.setattr("claude_ads_core.reporting.importlib.import_module", noisy)
+    monkeypatch.setattr(reporting, "_is_macos", lambda: False)
+    with pytest.raises(PDFDependencyError):
+        _render_pdf_layout(_bundle())
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "could not import some external libraries" in captured.err
+
+
+def _run_child_with_stub_weasyprint(tmp_path: Path, stub: str) -> subprocess.CompletedProcess:
+    # The stub folder goes first on sys.path so it shadows any installed WeasyPrint.
+    (tmp_path / "weasyprint.py").write_text(stub, encoding="utf-8")
+    bootstrap = "import sys; sys.path.insert(0, sys.argv.pop()); " + reporting._PDF_CHILD_BOOTSTRAP
+    env = dict(os.environ)
+    env[reporting._PDF_CHILD_MARKER] = "1"
+    return subprocess.run(
+        [sys.executable, "-I", "-c", bootstrap, PACKAGE_PARENT, str(tmp_path)],
+        input=b"<p>x</p>",
+        capture_output=True,
+        env=env,
+        timeout=60,
+        check=False,
+    )
+
+
+def test_real_child_keeps_library_noise_off_stdout(tmp_path):
+    # A stub that prints from Python and from the stdout file descriptor, then
+    # fails like a missing dylib. Only stderr may carry that text.
+    stub = (
+        "import os\n"
+        "print('banner from python')\n"
+        "os.write(1, b'banner from fd 1\\n')\n"
+        "raise OSError('cannot load library')\n"
+    )
+    completed = _run_child_with_stub_weasyprint(tmp_path, stub)
+    assert completed.returncode == reporting._PDF_CHILD_EXIT_LIBRARY
+    assert completed.stdout == b""
+    assert b"banner from python" in completed.stderr
+    assert b"banner from fd 1" in completed.stderr
+
+
+def test_real_child_reports_a_missing_package_separately(tmp_path):
+    stub = "raise ImportError('No module named weasyprint')\n"
+    completed = _run_child_with_stub_weasyprint(tmp_path, stub)
+    assert completed.returncode == reporting._PDF_CHILD_EXIT_PACKAGE_MISSING
+    assert completed.stdout == b""
+
+
+def test_real_child_writes_only_the_pdf_when_rendering_prints(tmp_path):
+    stub = (
+        "class _Doc:\n"
+        "    def write_pdf(self):\n"
+        "        return b'%PDF-1.7 stub'\n"
+        "def HTML(**kwargs):\n"
+        "    print('noise while rendering')\n"
+        "    return _Doc()\n"
+    )
+    completed = _run_child_with_stub_weasyprint(tmp_path, stub)
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout == b"%PDF-1.7 stub"
+    assert b"noise while rendering" in completed.stderr
+
+
+def test_child_bootstrap_appends_the_parent_search_path(tmp_path):
+    (tmp_path / "claude_ads_probe_module.py").write_text("CODE = 42\n", encoding="utf-8")
+    tail = "from claude_ads_core._pdf_render_child import main; raise SystemExit(main())"
+    assert reporting._PDF_CHILD_BOOTSTRAP.endswith(tail)
+    bootstrap = reporting._PDF_CHILD_BOOTSTRAP.replace(
+        tail, "import claude_ads_probe_module as m; raise SystemExit(m.CODE)"
+    )
+    completed = subprocess.run(
+        [sys.executable, "-I", "-c", bootstrap, PACKAGE_PARENT, str(tmp_path)],
+        capture_output=True,
+        timeout=60,
+        check=False,
+    )
+    assert completed.returncode == 42, completed.stderr
