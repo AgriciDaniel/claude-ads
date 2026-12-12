@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Community
+
+* **Performance-marketing proposal (#47):** thanks to `@pankajthakur1907` for the
+  full-funnel performance-marketing agent proposal. Its unit-economics metrics
+  (MER, nCAC, LTV:CAC, break-even ROAS) are already covered, since 3.0.0, by the
+  `claude-ads-core math` engine and the `ads-math` skill, so the standalone
+  agent was not merged.
+
 ## [3.0.0] - 2026-12-02
 
 ### Breaking changes
