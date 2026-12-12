@@ -114,11 +114,16 @@ dispatch instead of resizing: `1:1`, `9:16`, `16:9`, `4:5`, `4:3`, `3:4`, and
 `1.91:1` fit; `4:1` and `21:9` do not, so pass an in-range `--size` instead.
 
 Generation is asynchronous (`atlas-predictions-api-official`). The adapter
-submits one POST, polls the prediction every 2 seconds up to a fixed attempt
-cap, treats `failed` and `timeout` as terminal, and fails on unknown statuses.
-It downloads the first output without the Atlas credential, over HTTPS only,
-without redirects, as `image/png` only, within 25 MiB, and validates the full PNG
-before any file is written.
+sends the key as `Authorization: Bearer`, as the Atlas examples do, submits one
+POST, and polls the prediction up to a fixed number of attempts, 2 seconds apart
+plus request time. It keeps polling on `created`, `queued`, `processing`, and
+`unknown`, treats `failed` and `timeout` as terminal, and fails on a missing or
+unlisted status. Atlas documents outputs only as URLs and does not state the
+image format, so a run can fail if the model returns JPEG or WebP: the adapter
+downloads the first output without the Atlas credential, over HTTPS only,
+without following redirects, within 25 MiB, rejects any declared content type
+other than `image/png`, and validates the bytes as a full PNG before any file
+is written.
 
 Terms checked 2026-12-12 (re-check before relying on them): Atlas states $0.03
 per image at 1K for this model, marks the pricing list figure Estimated, and says
@@ -130,6 +135,6 @@ third-party model providers follow their own terms
 (`atlas-data-retention-official`). Its retention docs default generated media to
 14 days and offer request headers to shorten that or delete the request record
 (`atlas-data-retention-docs-official`), while the schema says output URLs last
-about 24 hours. These figures conflict; confirm retention for the account before
+about 24 hours. These figures differ; confirm retention for the account before
 sending confidential inputs. The adapter sends no retention headers. See
 `atlas-legal-terms-official` for the published terms.

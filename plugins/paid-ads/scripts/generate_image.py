@@ -103,7 +103,8 @@ ATLAS_MAX_JSON_BYTES = 1 * 1024 * 1024
 # The text-to-image schema states a size range of 512*512 to 2048*2048.
 ATLAS_MIN_DIMENSION = 512
 ATLAS_MAX_DIMENSION = 2048
-ATLAS_PENDING_STATUSES = frozenset({"", "created", "queued", "starting", "processing"})
+# Statuses the Atlas predictions docs say to keep polling on (checked 2026-12-12).
+ATLAS_PENDING_STATUSES = frozenset({"created", "queued", "processing", "unknown"})
 ATLAS_FAILED_STATUSES = frozenset({"failed", "timeout"})
 _ATLAS_PREDICTION_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,199}")
 
@@ -928,7 +929,9 @@ def _atlas_prediction(response: Any, operation: str) -> dict[str, Any]:
                 raise AtlasResponseError(f"Atlas Cloud {operation} returned a non-bytes response chunk")
             total += len(chunk)
             if total > ATLAS_MAX_JSON_BYTES:
-                raise AtlasResponseError(f"Atlas Cloud {operation} response exceeds the 1 MiB limit")
+                raise AtlasResponseError(
+                    f"Atlas Cloud {operation} response exceeds the {ATLAS_MAX_JSON_BYTES} byte limit"
+                )
             chunks.append(chunk)
         try:
             payload = json.loads(b"".join(chunks).decode("utf-8"))
@@ -943,7 +946,7 @@ def _atlas_prediction(response: Any, operation: str) -> dict[str, Any]:
     api_code = payload.get("code")
     if api_code not in (None, 200):
         raise AtlasResponseError(f"Atlas Cloud {operation} failed with API code {str(api_code)[:16]}")
-    prediction = payload.get("data", payload)
+    prediction = payload.get("data")
     if not isinstance(prediction, dict):
         raise AtlasResponseError(f"Atlas Cloud {operation} returned an invalid prediction object")
     return prediction
@@ -993,10 +996,8 @@ def generate_atlas(prompt: str, width: int, height: int, api_key: str, model: st
         )
         prediction = _atlas_prediction(poll, "prediction poll")
         status = prediction.get("status")
-        if status is None:
-            status = ""
         if not isinstance(status, str):
-            raise AtlasResponseError("Atlas Cloud returned a non-string prediction status")
+            raise AtlasResponseError("Atlas Cloud returned a missing or non-string prediction status")
         status = status.strip().lower()
         if status == "completed":
             outputs = prediction.get("outputs")
@@ -1007,7 +1008,7 @@ def generate_atlas(prompt: str, width: int, height: int, api_key: str, model: st
             raise AtlasResponseError(f"Atlas Cloud image generation ended with status {status}")
         if status not in ATLAS_PENDING_STATUSES:
             raise AtlasResponseError(
-                f"Atlas Cloud returned unknown prediction status {status[:40]!r}"
+                f"Atlas Cloud returned an unlisted prediction status {status[:40]!r}"
             )
     raise TimeoutError("Atlas Cloud image generation did not complete before the polling limit")
 

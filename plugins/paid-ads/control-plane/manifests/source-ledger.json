@@ -1971,7 +1971,7 @@
       "claim_ids": [
         "CLM-0303"
       ],
-      "notes": "2026-12-12 verification: Page last updated 2026-12-03. Submission returns the prediction id in data.id; the poll response is {data: {id, status, outputs, error}}; lifecycle processing, completed, failed. The bulk task list also shows created, queued, processing, completed, failed, timeout and unknown. Suggested image polling interval 2 seconds, typical completion 2 to 10 seconds.",
+      "notes": "2026-12-12 verification: Page last updated 2026-12-03. Submission returns the prediction id in data.id; the poll response is {data: {id, status, outputs, error}}; lifecycle processing, completed, failed. The bulk task list also shows created, queued, processing, completed, failed, timeout and unknown, and says to keep polling on created, queued, processing and unknown. Every example sends the key as Authorization: Bearer. Outputs are listed only as URLs; no image format is stated. Suggested image polling interval 2 seconds, typical completion 2 to 10 seconds.",
       "freshness_tier": "api_policy"
     },
     {

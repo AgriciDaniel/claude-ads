@@ -179,7 +179,7 @@ def test_atlas_terminal_failure_statuses_stop_without_download(monkeypatch, slee
     assert API_KEY not in str(exc.value)
 
 
-@pytest.mark.parametrize("status", ["succeeded", "canceled", "unknown", 7])
+@pytest.mark.parametrize("status", ["succeeded", "canceled", "running", 7])
 def test_atlas_unknown_status_is_an_error(monkeypatch, sleeps, status):
     transport = _install(monkeypatch, [_submitted(), _poll(status)])
 
@@ -190,7 +190,7 @@ def test_atlas_unknown_status_is_an_error(monkeypatch, sleeps, status):
     assert all(response.closed for response in transport.served)
 
 
-@pytest.mark.parametrize("status", ["created", "queued", "starting", "processing", "", None])
+@pytest.mark.parametrize("status", ["created", "queued", "processing", "unknown", "Processing "])
 def test_atlas_pending_statuses_keep_polling(monkeypatch, sleeps, status):
     _install(
         monkeypatch,
@@ -349,6 +349,7 @@ def test_atlas_png_typed_but_invalid_bytes_fail_final_validation(monkeypatch, sl
         (FakeResponse(payload=["not", "an", "object"]), "non-object response"),
         (FakeResponse(payload={"code": 429, "data": {"id": "pred-1"}}), "API code 429"),
         (FakeResponse(payload={"code": 200, "data": "pred-1"}), "invalid prediction object"),
+        (FakeResponse(payload={"code": 200, "id": "pred-1"}), "invalid prediction object"),
     ],
 )
 def test_atlas_submission_errors_close_response_and_are_not_retried(
@@ -388,7 +389,7 @@ def test_atlas_json_response_is_bounded(monkeypatch, sleeps):
     response = _submitted()
     _install(monkeypatch, [response])
 
-    with pytest.raises(RuntimeError, match="1 MiB limit"):
+    with pytest.raises(RuntimeError, match=f"{generate_image.ATLAS_MAX_JSON_BYTES} byte limit"):
         generate_image.generate_atlas("prompt", 1024, 1024, API_KEY, MODEL)
 
     assert response.closed is True
@@ -620,3 +621,28 @@ def test_atlas_cli_success_writes_validated_png(monkeypatch, tmp_path, capsys):
     output_root = tmp_path / "out"
     assert (output_root / "asset.png").read_bytes() == PNG
     assert sorted(path.name for path in output_root.iterdir()) == ["asset.png"]
+
+
+@pytest.mark.parametrize("status", [None, "", "starting", "succeeded"])
+def test_atlas_missing_or_unlisted_status_stops_polling(monkeypatch, sleeps, status):
+    poll = FakeResponse(payload={"code": 200, "data": {"id": "pred-123", "outputs": None}})
+    if status is not None:
+        poll = _poll(status)
+    transport = _install(monkeypatch, [_submitted(), poll])
+
+    with pytest.raises(RuntimeError, match="status"):
+        generate_image.generate_atlas("prompt", 1024, 1024, API_KEY, MODEL)
+
+    assert [method for method, _, _ in transport.calls] == ["POST", "GET"]
+    assert sleeps == []
+    assert all(response.closed for response in transport.served)
+
+
+def test_atlas_poll_without_a_data_object_is_rejected(monkeypatch, sleeps):
+    flat = FakeResponse(payload={"code": 200, "id": "pred-123", "status": "completed", "outputs": [OUTPUT_URL]})
+    transport = _install(monkeypatch, [_submitted(), flat])
+
+    with pytest.raises(RuntimeError, match="invalid prediction object"):
+        generate_image.generate_atlas("prompt", 1024, 1024, API_KEY, MODEL)
+
+    assert [method for method, _, _ in transport.calls] == ["POST", "GET"]
