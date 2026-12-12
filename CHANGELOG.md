@@ -14,8 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   required `--model`. It submits one request, polls with a fixed limit, and
   downloads only a bounded, validated PNG without forwarding the key. Atlas
   does not state the output format, so a non-PNG or redirected output fails
-  the run instead of being saved. Thanks to
-  `@binyangzhu000-sudo` for the original adapter and tests.
+  the run instead of being saved. Thanks to `@binyangzhu000-sudo` for the
+  original adapter and tests.
 
 ### Changed
 
