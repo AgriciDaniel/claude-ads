@@ -1069,6 +1069,42 @@
       "freshness_tier": "cliff",
       "sunset_date": "2027-02-23",
       "contradiction": "The versions page lists Marketing API v25.0 expiry as TBD while the changelog lists 2027-02-23."
+    },
+    {
+      "id": "CLM-0303",
+      "statement": "Atlas Cloud documents Qwen Image 3.0 text-to-image generation as asynchronous: POST /api/v1/model/generateImage with required model and prompt and an optional size of width*height within 512*512 to 2048*2048 (n 1 to 4) returns a prediction id in data.id, which is polled at GET /api/v1/model/prediction/{id} until status completed, when outputs holds image URLs, or failed. The predictions docs suggest a 2 second image polling interval and also list created, queued, timeout and unknown task states.",
+      "scope": "scripts/generate_image.py opt-in Atlas Cloud text-to-image adapter request, size, polling and output contract only; Atlas labels the model invite-beta, so model access must be confirmed per account and run",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "atlas-qwen-image-3-schema-official",
+        "atlas-predictions-api-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-12",
+      "refresh_due": "2027-03-12",
+      "owner": "creative-provider-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0304",
+      "statement": "Atlas states Qwen Image 3.0 text-to-image costs $0.03 per image at 1K (its pricing list marks the 1K and 2K figure Estimated and says resolution and quality may select another rate) and labels the model invite-beta. Atlas states Standard Services Customer Content may be retained up to 7 days unless documentation or agreements say otherwise, that it does not use Customer Content to train Atlas-hosted models unless authorized in writing, and that third-party model providers follow their own terms. Its retention docs default generated media to 14 days and let a request header shorten media expiry or delete the request record once terminal.",
+      "scope": "Atlas Cloud cost, retention and training terms relevant to the opt-in image adapter, verified 2026-12-12; not a quote, contract or account-specific term",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "atlas-pricing-official",
+        "atlas-data-retention-official",
+        "atlas-data-retention-docs-official",
+        "atlas-legal-terms-official",
+        "atlas-qwen-image-3-schema-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-12-12",
+      "refresh_due": "2027-01-11",
+      "owner": "creative-provider-owner",
+      "freshness_tier": "cliff",
+      "contradiction": "Atlas gives three retention figures for generated output: the data retention policy says Standard Services Customer Content may be retained up to 7 days, the retention docs default generated media to 14 days, and the model schema says output URLs are valid for about 24 hours."
     }
   ]
 }
