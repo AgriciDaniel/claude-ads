@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+* **Atlas Cloud image adapter (ported from #60):** the local image fallback CLI
+  accepts an explicit `--provider atlas` with `ATLASCLOUD_API_KEY` and a
+  required `--model`. It submits one request, polls with a fixed limit, and
+  downloads only a bounded, validated PNG without forwarding the key. Thanks to
+  `@binyangzhu000-sudo` for the original adapter and tests.
+
 ### Changed
 
 * **Evidence refresh (#106):** re-verified the LinkedIn, TikTok and Google DSA
