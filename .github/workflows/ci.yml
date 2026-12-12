@@ -52,7 +52,7 @@ jobs:
           else
             echo "run_installer_matrix=false" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$changed" | grep -Eq '^(plugins/paid-ads/claude_ads_core/(reporting|_pdf_render_child|cli|__main__)\.py$|plugins/paid-ads/requirements\.lock$|requirements-dev\.lock$|pyproject\.toml$|\.github/requirements-schema-tests\.lock$|tests/conftest\.py$|tests/core/(test_reporting_macos_pdf|test_contracts)\.py$|tests/fixtures/reports/|\.github/workflows/ci\.yml$)'; then
+          if echo "$changed" | grep -Eq '^(plugins/paid-ads/claude_ads_core/|plugins/paid-ads/requirements\.lock$|requirements-dev\.lock$|pyproject\.toml$|\.github/requirements-schema-tests\.lock$|tests/conftest\.py$|tests/core/(test_reporting_macos_pdf|test_contracts)\.py$|tests/fixtures/reports/|\.github/workflows/ci\.yml$)'; then
             echo "run_macos_pdf=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_macos_pdf=false" >> "$GITHUB_OUTPUT"
