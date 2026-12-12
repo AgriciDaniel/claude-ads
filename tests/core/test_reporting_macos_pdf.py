@@ -10,6 +10,7 @@ failures map to errors, and that the child keeps the fail closed URL fetcher.
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import json
 import os
 import subprocess
@@ -227,8 +228,19 @@ def test_child_spawn_failure_maps_to_render_error(macos_library_failure):
 # End-to-end: the real child entry point, driven exactly as the parent drives it.
 
 
+def _require_weasyprint() -> None:
+    # find_spec, not importorskip: on macOS without the Homebrew library path the
+    # import raises OSError, and these tests must still run there.
+    if importlib.util.find_spec("weasyprint") is None:
+        pytest.skip("WeasyPrint is not installed")
+
+
 def _run_real_child(html: str) -> subprocess.CompletedProcess:
     env = dict(os.environ)
+    library_path = reporting._macos_retry_library_path()
+    if library_path is not None:
+        # Start the child the way the parent would on this Mac.
+        env[reporting._DYLD_FALLBACK_VAR] = library_path
     env[reporting._PDF_CHILD_MARKER] = "1"
     return subprocess.run(
         [sys.executable, "-I", "-c", reporting._PDF_CHILD_BOOTSTRAP, PACKAGE_PARENT],
@@ -241,7 +253,7 @@ def _run_real_child(html: str) -> subprocess.CompletedProcess:
 
 
 def test_real_child_renders_html_from_stdin_to_pdf_on_stdout():
-    pytest.importorskip("weasyprint")
+    _require_weasyprint()
     completed = _run_real_child(reporting._render_html_layout(_bundle()))
     assert completed.returncode == 0
     assert completed.stdout.startswith(b"%PDF-")
@@ -249,14 +261,14 @@ def test_real_child_renders_html_from_stdin_to_pdf_on_stdout():
 
 
 def test_real_child_still_denies_resource_fetches():
-    pytest.importorskip("weasyprint")
+    _require_weasyprint()
     completed = _run_real_child('<html><body><img src="https://example.com/x.png" alt="x"></body></html>')
     assert completed.returncode == reporting._PDF_CHILD_EXIT_FETCH_DENIED
     assert completed.stdout == b""
 
 
 def _force_real_child_path(monkeypatch: pytest.MonkeyPatch) -> None:
-    pytest.importorskip("weasyprint")
+    _require_weasyprint()
     monkeypatch.setattr(reporting, "_is_macos", lambda: True)
     monkeypatch.setattr(
         "claude_ads_core.reporting.importlib.import_module",
@@ -371,3 +383,42 @@ def test_child_bootstrap_appends_the_parent_search_path(tmp_path):
         check=False,
     )
     assert completed.returncode == 42, completed.stderr
+
+
+def test_cli_renders_a_real_pdf_with_only_json_on_stdout(tmp_path, repo_root):
+    # End to end through the CLI in a fresh process. On macOS CI with Homebrew
+    # Pango this goes through the child retry; elsewhere it renders in process.
+    if importlib.util.find_spec("weasyprint") is None:
+        pytest.skip("WeasyPrint is not installed")
+    from tests.core.test_contracts import registry_report_bundle
+
+    bundle = registry_report_bundle(repo_root)
+    bundle_path = tmp_path / "bundle.json"
+    bundle_path.write_text(json.dumps(bundle), encoding="utf-8")
+    root = tmp_path / "runs"
+    env = {key: value for key, value in os.environ.items() if key != reporting._PDF_CHILD_MARKER}
+    env["PYTHONPATH"] = PACKAGE_PARENT
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "claude_ads_core",
+            "render",
+            str(bundle_path),
+            "--format",
+            "pdf",
+            "--root",
+            str(root),
+            "--policy-root",
+            str(repo_root),
+            "--output",
+            "smoke/report.pdf",
+        ],
+        capture_output=True,
+        env=env,
+        timeout=180,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert json.loads(completed.stdout)["status"] == "rendered"
+    assert (root / "smoke" / "report.pdf").read_bytes().startswith(b"%PDF-")
