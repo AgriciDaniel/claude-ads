@@ -14,9 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2027-01-01 Legacy Manual Flow cutoff is now scoped to the Sales, App
   Promotion and Lead Generation objectives, and the Google DSA claim records a
   second conflict on the upgrade target. The Google audit reference also notes
-  the 2027-01-15 reminder from the August post. The
-  Reddit Ads API history claim (`CLM-0216`) was not re-verified and still needs
-  a check. Source-grounding tests now accept a partial cliff snapshot.
+  the 2027-01-15 reminder from the August post. The Reddit Ads API history
+  claim (`CLM-0216`) was not re-verified and still needs a check.
+  Source-grounding tests now accept a partial cliff snapshot.
 
 ## [3.0.0] - 2026-12-02
 
