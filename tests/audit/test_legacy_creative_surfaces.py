@@ -55,7 +55,7 @@ LEGACY_CREATIVE_PATTERNS = {
     "absolute private path": re.compile(r"(?:/Users/|(?:/var)?/home/|[A-Z]:\\Users\\)"),
     "shared ad-assets output": re.compile(r"(?:^|[ `])\.?/ad-assets/", re.MULTILINE),
     "assumed provider": re.compile(
-        r"\b(?:banana|gemini|openai|stability|replicate)\b", re.IGNORECASE
+        r"\b(?:banana|gemini|openai|stability|replicate|atlas)\b", re.IGNORECASE
     ),
     "pinned model": re.compile(r"^model\s*:", re.MULTILINE),
     "pinned turn limit": re.compile(r"^maxTurns\s*:", re.MULTILINE),

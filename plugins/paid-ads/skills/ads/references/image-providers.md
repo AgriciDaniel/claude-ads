@@ -97,3 +97,44 @@ corresponding flags are omitted. Absence of either value is `needs_input` and mu
 fail before credential lookup or network dispatch. A rejected or unavailable
 model is not automatically replaced with another model. Reference-image input is
 allowed only when the selected adapter explicitly implements that capability.
+
+### Atlas Cloud adapter (opt-in)
+
+Select Atlas Cloud only explicitly with `--provider atlas`, set
+`ATLASCLOUD_API_KEY`, and pass a current model identifier with `--model`. The
+adapter has no default model, never substitutes another model after an API
+failure, and does not support reference images. Before a run, confirm the model
+in the live Atlas catalog and read its schema; Atlas labels
+`qwen-image-3.0/text-to-image` an invite-beta model for interface testing.
+
+The schema (`atlas-qwen-image-3-schema-official`) takes `model`, `prompt`, and an
+optional `size` of `width*height` within 512*512 to 2048*2048. The adapter sends
+the CLI dimensions and rejects any side outside 512 to 2048 before network
+dispatch instead of resizing: `1:1`, `9:16`, `16:9`, `4:5`, `4:3`, `3:4`, and
+`1.91:1` fit; `4:1` and `21:9` do not, so pass an in-range `--size` instead.
+
+Generation is asynchronous (`atlas-predictions-api-official`). The adapter
+sends the key as `Authorization: Bearer`, as the Atlas examples do, submits one
+POST, and polls the prediction up to a fixed number of attempts, 2 seconds apart
+plus request time. It keeps polling on `created`, `queued`, `processing`, and
+`unknown`, treats `failed` and `timeout` as terminal, and fails on a missing or
+unlisted status. Atlas documents outputs only as URLs and does not state the
+image format, so a run can fail if the model returns JPEG or WebP: the adapter
+downloads the first output without the Atlas credential, over HTTPS only,
+without following redirects, within 25 MiB, rejects any declared content type
+other than `image/png`, and validates the bytes as a full PNG before any file
+is written.
+
+Terms checked 2026-12-12 (re-check before relying on them): Atlas states $0.03
+per image at 1K for this model, marks the pricing list figure Estimated, and says
+resolution and quality may select another rate (`atlas-pricing-official`). Atlas
+states that Standard Services Customer Content may be retained up to 7 days
+unless documentation or agreements say otherwise, that it does not use Customer
+Content to train Atlas-hosted models unless authorized in writing, and that
+third-party model providers follow their own terms
+(`atlas-data-retention-official`). Its retention docs default generated media to
+14 days and offer request headers to shorten that or delete the request record
+(`atlas-data-retention-docs-official`), while the schema says output URLs last
+about 24 hours. These figures differ; confirm retention for the account before
+sending confidential inputs. The adapter sends no retention headers. See
+`atlas-legal-terms-official` for the published terms.
