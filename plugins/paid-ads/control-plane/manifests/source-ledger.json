@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-01",
+  "generated_at": "2026-12-12",
   "sources": [
     {
       "id": "claude-ads-v181-tree",
@@ -1199,15 +1199,15 @@
       "locator": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/recent-changes",
       "source_type": "api-doc",
       "authority_tier": 1,
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "confidence": "high",
       "license": "First-party terms; citation and original summary only",
       "redistribution": "metadata-only",
       "claim_ids": [
         "CLM-0217"
       ],
-      "notes": "2026-12-01 verification: Recent changes re-read: from 2026-12-15 publisher-list creation on 202610 or earlier returns SURFACE_AWARE_API_VERSION_REQUIRED, legacy list updates return LEGACY_PUBLISHER_LIST_UPDATE_NOT_ALLOWED, and EU-targeted campaigns without politicalIntent are rejected; 202611 latest; 202601 sunsets 2027-01-15. 2026-11-27 verification: Version 202611 is latest. Versions 202510 (2026-10-15) and 202511 (2026-11-16) are retired; version 202601 sunsets 2027-01-15. Legacy Geo targeting ended 2026-08-31 (400 INVALID_VALUE_FOR_FIELD).",
+      "notes": "2026-12-12 verification: Recent changes re-read in a live browser: 202611 still marked Latest; publisher-list surface enforcement on every API version and the EU politicalIntent rejection both still dated December 15, 2026; version sunsets 202511 Nov 16, 2026 and 202601 Jan 15, 2027 unchanged. 2026-12-01 verification: Recent changes re-read: from 2026-12-15 publisher-list creation on 202610 or earlier returns SURFACE_AWARE_API_VERSION_REQUIRED, legacy list updates return LEGACY_PUBLISHER_LIST_UPDATE_NOT_ALLOWED, and EU-targeted campaigns without politicalIntent are rejected; 202611 latest; 202601 sunsets 2027-01-15. 2026-11-27 verification: Version 202611 is latest. Versions 202510 (2026-10-15) and 202511 (2026-11-16) are retired; version 202601 sunsets 2027-01-15. Legacy Geo targeting ended 2026-08-31 (400 INVALID_VALUE_FOR_FIELD).",
       "freshness_tier": "cliff",
       "sunset_date": "2026-12-15"
     },
@@ -1714,15 +1714,15 @@
       "source_type": "first-party-blog",
       "authority_tier": 1,
       "published_at": "2026-04-15",
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "confidence": "high",
       "license": "Google terms; citation only",
       "redistribution": "metadata-only",
       "claim_ids": [
         "CLM-0225"
       ],
-      "notes": "2026-12-01 verification: Superseded for timing by the June and August 2026 developer posts, which conflict on the creation cutoff. 2026-10-12 verification: Post dated 2026-04-15 originally said legacy features such as Dynamic Search Ads would start upgrading to AI Max in September. An update dated 2026-06-11 extends the Dynamic Search Ads sunset and automatic upgrade, which will begin in February 2027, and says automatic upgrades for Automatically Created Assets and campaign-level broad match continue starting September 2026. Help-center pages were not re-read for timing and may still show the earlier date.",
+      "notes": "2026-12-12 verification: Post re-read in a live browser: still dated April 15, 2026 with an \"Updated June 11, 2026\" note moving the DSA sunset and auto-upgrade to begin in February 2027; the original body below the note still says September, so the post contradicts itself; no later update. 2026-12-01 verification: Superseded for timing by the June and August 2026 developer posts, which conflict on the creation cutoff. 2026-10-12 verification: Post dated 2026-04-15 originally said legacy features such as Dynamic Search Ads would start upgrading to AI Max in September. An update dated 2026-06-11 extends the Dynamic Search Ads sunset and automatic upgrade, which will begin in February 2027, and says automatic upgrades for Automatically Created Assets and campaign-level broad match continue starting September 2026. Help-center pages were not re-read for timing and may still show the earlier date.",
       "freshness_tier": "cliff",
       "sunset_date": "2027-01-01"
     },
@@ -1837,8 +1837,8 @@
       "locator": "https://business-api.tiktok.com/portal/docs/create-a-campaign/v1.3",
       "source_type": "api-doc",
       "authority_tier": 1,
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "freshness_tier": "cliff",
       "sunset_date": "2027-01-01",
       "confidence": "high",
@@ -1847,7 +1847,7 @@
       "claim_ids": [
         "CLM-0230"
       ],
-      "notes": "2026-12-01 verification: Banner schedules the 2027-01-01 Legacy Manual Flow cutoff for non-Search campaigns on /campaign/create/, /campaign/copy/task/create/, /adgroup/create/, /ad/create/, and /ad/aco/create/, pointing to Upgraded Smart+ APIs. No GMV Max mention."
+      "notes": "2026-12-12 verification: Page re-read in a live browser (title now \"Create a Manual Campaign\"): banner still dates the cutoff January 1, 2027 for the same five endpoints and limits it to Sales, App Promotion, and Lead Generation objectives; an Important box names the affected objective enums and points to /smart_plus/campaign/create/; GMV Max appears only in site navigation, not in the banner or body; no last-updated date shown. 2026-12-01 verification: Banner schedules the 2027-01-01 Legacy Manual Flow cutoff for non-Search campaigns on /campaign/create/, /campaign/copy/task/create/, /adgroup/create/, /ad/create/, and /ad/aco/create/, pointing to Upgraded Smart+ APIs. No GMV Max mention."
     },
     {
       "id": "apple-ads-platform-campaigns-report-official",
@@ -1876,11 +1876,11 @@
       "claim_ids": [
         "CLM-0225"
       ],
-      "notes": "2026-12-01 verification: Post dated 2026-06-11. Timeline: January 2027, ability to create DSAs is removed; automatic upgrade postponed from September 2026 to February 2027.",
+      "notes": "2026-12-12 verification: Post re-read in a live browser: unchanged, no update note; timeline still January 2027 creation removal and February 2027 automigration to Performance Max or AI-powered Search campaigns. 2026-12-01 verification: Post dated 2026-06-11. Timeline: January 2027, ability to create DSAs is removed; automatic upgrade postponed from September 2026 to February 2027.",
       "sunset_date": "2027-01-01",
       "authority_tier": 1,
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "freshness_tier": "cliff",
       "confidence": "high",
       "redistribution": "metadata-only"
@@ -1895,11 +1895,11 @@
       "claim_ids": [
         "CLM-0225"
       ],
-      "notes": "2026-12-01 verification: Post dated 2026-08-12. DSA automigration window February 1 to 28, 2027; reminder notification 2027-01-15; says the ability to create new DSA ad groups will be removed but gives no separate date.",
+      "notes": "2026-12-12 verification: Post re-read in a live browser: unchanged, no update note; January 15, 2027 reminder notification and February 1 to 28, 2027 automigration to standard Search ad groups with AI Max enabled; no newer DSA post in the December 2026 developer blog list. 2026-12-01 verification: Post dated 2026-08-12. DSA automigration window February 1 to 28, 2027; reminder notification 2027-01-15; says the ability to create new DSA ad groups will be removed but gives no separate date.",
       "sunset_date": "2027-01-01",
       "authority_tier": 1,
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "freshness_tier": "cliff",
       "confidence": "high",
       "redistribution": "metadata-only"
@@ -1938,6 +1938,109 @@
       "freshness_tier": "cliff",
       "confidence": "high",
       "redistribution": "metadata-only"
+    },
+    {
+      "id": "atlas-qwen-image-3-schema-official",
+      "title": "Atlas Cloud Qwen Image 3.0 text-to-image API schema",
+      "locator": "https://static.atlascloud.ai/model/schema/qwen-image-3.0-text-to-image.json",
+      "source_type": "api-doc",
+      "authority_tier": 1,
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-03-12",
+      "confidence": "high",
+      "license": "First-party terms; citation and original summary only",
+      "redistribution": "metadata-only",
+      "claim_ids": [
+        "CLM-0303",
+        "CLM-0304"
+      ],
+      "notes": "2026-12-12 verification: OpenAPI 3.0.0 document, server https://api.atlascloud.ai, API key in the Authorization header, no date shown. POST /api/v1/model/generateImage requires model (default qwen-image-3.0/text-to-image) and prompt (minLength 1); optional size string width*height with a stated valid range of 512*512 to 2048*2048 (omit to let the model pick), n 1 to 4 (default 1), negative_prompt, seed 0 to 2147483647, prompt_extend (default true) and prompt_extend_mode direct or agent. GET /api/v1/model/prediction/{request_id} returns id, model, created_at, status (created, processing, completed, or failed), outputs (image URLs, null unless completed, valid for about 24 hours), has_nsfw_contents and urls.",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "atlas-predictions-api-official",
+      "title": "Atlas Cloud predictions API documentation",
+      "locator": "https://www.atlascloud.ai/docs/predictions",
+      "source_type": "api-doc",
+      "authority_tier": 1,
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-03-12",
+      "confidence": "high",
+      "license": "First-party terms; citation and original summary only",
+      "redistribution": "metadata-only",
+      "claim_ids": [
+        "CLM-0303"
+      ],
+      "notes": "2026-12-12 verification: Page last updated 2026-12-03. Submission returns the prediction id in data.id; the poll response is {data: {id, status, outputs, error}}; lifecycle processing, completed, failed. The bulk task list also shows created, queued, processing, completed, failed, timeout and unknown, and says to keep polling on created, queued, processing and unknown. Every example sends the key as Authorization: Bearer. Outputs are listed only as URLs; no image format is stated. Suggested image polling interval 2 seconds, typical completion 2 to 10 seconds.",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "atlas-pricing-official",
+      "title": "Atlas Cloud Qwen Image 3.0 model page and model pricing list",
+      "locator": "https://www.atlascloud.ai/models/qwen-image-3.0/text-to-image",
+      "source_type": "official-doc",
+      "authority_tier": 1,
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
+      "confidence": "medium",
+      "license": "First-party terms; citation and original summary only",
+      "redistribution": "metadata-only",
+      "claim_ids": [
+        "CLM-0304"
+      ],
+      "notes": "2026-12-12 verification: The model page says billed per image, 1K $0.03/image, and labels the model an invite-beta model for interface testing. The pricing list at https://www.atlascloud.ai/pricing/models shows $0.03 per image at 1K and 2K marked Estimated and says resolution and quality may select a different per-image rate. No effective date shown on either page.",
+      "freshness_tier": "cliff"
+    },
+    {
+      "id": "atlas-data-retention-official",
+      "title": "Atlas Cloud data retention policy",
+      "locator": "https://www.atlascloud.ai/data-retention",
+      "source_type": "official-doc",
+      "authority_tier": 1,
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-03-12",
+      "confidence": "high",
+      "license": "First-party terms; citation and original summary only",
+      "redistribution": "metadata-only",
+      "claim_ids": [
+        "CLM-0304"
+      ],
+      "notes": "2026-12-12 verification: Page last updated June 2026. Standard Services Customer Content may be retained up to 7 days unless documentation or agreements say otherwise; the Enterprise Zero Data Retention addendum retains none. Atlas does not use Customer Content to train Atlas-hosted models unless authorized in writing. Third-party model providers (for example Alibaba Cloud) follow their own terms.",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "atlas-data-retention-docs-official",
+      "title": "Atlas Cloud data retention controls documentation",
+      "locator": "https://www.atlascloud.ai/docs/data-retention",
+      "source_type": "api-doc",
+      "authority_tier": 1,
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-03-12",
+      "confidence": "high",
+      "license": "First-party terms; citation and original summary only",
+      "redistribution": "metadata-only",
+      "claim_ids": [
+        "CLM-0304"
+      ],
+      "notes": "2026-12-12 verification: Page last updated 2026-12-03. Header X-AtlasCloud-Object-Expiration-Hours (1 to 336) sets generated media expiry, default 14 days, and can only shorten it. Header X-AtlasCloud-Request-Retention-Hours (0 to 336) covers the request record including prompt and parameters; the default is the platform standard (period not stated) and 0 deletes the record once the request is terminal.",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "atlas-legal-terms-official",
+      "title": "Atlas Cloud Privacy & Terms",
+      "locator": "https://www.atlascloud.ai/privacy",
+      "source_type": "official-doc",
+      "authority_tier": 1,
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-03-12",
+      "confidence": "medium",
+      "license": "First-party terms; citation and original summary only",
+      "redistribution": "metadata-only",
+      "claim_ids": [
+        "CLM-0304"
+      ],
+      "notes": "2026-12-12 verification: Page last updated October 8, 2026, titled Privacy & Terms, Atlas Cloud AI Inc. Atlas maintains certain transmitted data to manage service performance; users retain ownership of their contributions. The full privacy policy is hosted off-domain and was not read.",
+      "freshness_tier": "api_policy"
     }
   ]
 }

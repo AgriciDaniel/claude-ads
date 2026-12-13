@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-01",
+  "generated_at": "2026-12-12",
   "claims": [
     {
       "id": "CLM-0001",
@@ -778,15 +778,15 @@
     {
       "id": "CLM-0217",
       "statement": "LinkedIn Marketing API version 202611 is the latest version as of November 2026. Versions 202510 (sunset 2026-10-15) and 202511 (sunset 2026-11-16) are retired, and version 202601 is scheduled to sunset on January 15, 2027. Legacy Geo targeting support ended on August 31, 2026 (HTTP 400 INVALID_VALUE_FOR_FIELD). From December 15, 2026, on every API version, creating publisher lists (/adPublisherRestrictions) on versions 202610 or earlier returns 400 SURFACE_AWARE_API_VERSION_REQUIRED, updating legacy lists (surface BOTH or absent) returns 400 LEGACY_PUBLISHER_LIST_UPDATE_NOT_ALLOWED, and EU-targeted campaigns created without a politicalIntent declaration are rejected with 400.",
-      "scope": "LinkedIn Marketing API lifecycle schedule and 2026-12-15 enforcement verified 2026-12-01",
+      "scope": "LinkedIn Marketing API lifecycle schedule and 2026-12-15 enforcement verified 2026-12-12; next sunset 2026-12-15, then 2027-01-15",
       "classification": "evidence-based",
       "verdict": "verified",
       "source_ids": [
         "linkedin-marketing-api-changes-official"
       ],
       "load_bearing": true,
-      "last_verified": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "last_verified": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "owner": "platform-evidence-maintainers",
       "freshness_tier": "cliff",
       "sunset_date": "2026-12-15"
@@ -970,8 +970,8 @@
     },
     {
       "id": "CLM-0225",
-      "statement": "Google is retiring Dynamic Search Ads in favour of AI Max for Search, but its posts conflict on timing: the June 11, 2026 developer post says DSA creation is removed in January 2027 and automatic upgrades begin in February 2027, while the August 12, 2026 developer post gives a February 1 to 28, 2027 automigration window and says DSA ad group creation will be removed without a separate date. Treat January 2027 as the earliest creation cutoff. API v26 exposes campaign.ai_max_setting.enable_ai_max, campaign.text_guidelines, segments.search_term_match_source, and ai_max_search_term_ad_combination_view for AI Max readiness and reporting.",
-      "scope": "Google DSA retirement timing (conflicting January vs February 2027 statements) and v26 AI Max API surfaces verified 2026-12-01",
+      "statement": "Google is retiring Dynamic Search Ads, but its posts conflict on the upgrade target (Performance Max or AI-powered Search in June, standard Search ad groups with AI Max in August) and on timing: the June 11, 2026 developer post says DSA creation is removed in January 2027 and automatic upgrades begin in February 2027, while the August 12, 2026 developer post gives a February 1 to 28, 2027 automigration window and says DSA ad group creation will be removed without a separate date. Treat January 2027 as the earliest creation cutoff. API v26 exposes campaign.ai_max_setting.enable_ai_max, campaign.text_guidelines, segments.search_term_match_source, and ai_max_search_term_ad_combination_view for AI Max readiness and reporting.",
+      "scope": "Google DSA retirement timing (conflicting January vs February 2027 statements and conflicting upgrade targets) and v26 AI Max API surfaces verified 2026-12-12",
       "classification": "evidence-based",
       "verdict": "verified",
       "source_ids": [
@@ -980,12 +980,12 @@
         "google-ads-broad-match-dsa-migration-2026-08-official"
       ],
       "load_bearing": false,
-      "last_verified": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "last_verified": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "owner": "cross-platform-reference-owner",
       "freshness_tier": "cliff",
       "sunset_date": "2027-01-01",
-      "contradiction": "Google's June 2026 post dates DSA creation removal to January 2027; the August 2026 post gives a February 1 to 28, 2027 automigration window with no separate creation-removal date."
+      "contradiction": "Google's June 2026 post dates DSA creation removal to January 2027; the August 2026 post gives a February 1 to 28, 2027 automigration window with no separate creation-removal date. The posts also differ on the upgrade target: the June post says remaining DSA campaigns upgrade to Performance Max or AI-powered Search campaigns, while the August post says unmigrated DSA campaigns upgrade to standard Search ad groups with AI Max enabled."
     },
     {
       "id": "CLM-0226",
@@ -1038,16 +1038,16 @@
     },
     {
       "id": "CLM-0230",
-      "statement": "TikTok API for Business shows a banner scheduling a 2027-01-01 Legacy Manual Flow cutoff for non-Search campaign creation through /campaign/create/, /campaign/copy/task/create/, /adgroup/create/, /ad/create/, and /ad/aco/create/, directing integrations to the Upgraded Smart+ APIs. The banner does not mention GMV Max.",
-      "scope": "TikTok API for Business campaign creation lifecycle verified 2026-12-01; active v1.3 reporting remains separate; GMV Max routing not sourced",
+      "statement": "TikTok API for Business shows a banner scheduling a 2027-01-01 Legacy Manual Flow cutoff: /campaign/create/, /campaign/copy/task/create/, /adgroup/create/, /ad/create/, and /ad/aco/create/ will no longer support creating or copying non-Search Legacy Manual Flow campaigns, or creating ad groups or ads under them, for Sales, App Promotion, and Lead Generation objectives, directing integrations to the Upgraded Smart+ APIs. The banner does not mention GMV Max.",
+      "scope": "TikTok API for Business campaign creation lifecycle verified 2026-12-12; cutoff limited to Sales, App Promotion, and Lead Generation objectives; active v1.3 reporting remains separate; GMV Max routing not sourced",
       "classification": "evidence-based",
       "verdict": "verified",
       "source_ids": [
         "tiktok-smart-plus-api-official"
       ],
       "load_bearing": true,
-      "last_verified": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "last_verified": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "freshness_tier": "cliff",
       "sunset_date": "2027-01-01",
       "owner": "tiktok-evidence-owner"
@@ -1069,6 +1069,42 @@
       "freshness_tier": "cliff",
       "sunset_date": "2027-02-23",
       "contradiction": "The versions page lists Marketing API v25.0 expiry as TBD while the changelog lists 2027-02-23."
+    },
+    {
+      "id": "CLM-0303",
+      "statement": "Atlas Cloud documents Qwen Image 3.0 text-to-image generation as asynchronous, authenticated with an Authorization: Bearer API key: POST /api/v1/model/generateImage with required model and prompt and an optional size of width*height within 512*512 to 2048*2048 (n 1 to 4) returns a prediction id in data.id, which is polled at GET /api/v1/model/prediction/{id} until status completed, when outputs holds image URLs, or a terminal failed or timeout status. The predictions docs suggest a 2 second image polling interval, list task states for bulk prediction lists where created, queued, processing and unknown mean keep polling and completed, failed and timeout mean stop, and do not state the output image format.",
+      "scope": "scripts/generate_image.py opt-in Atlas Cloud text-to-image adapter request, size, polling and output contract only; Atlas labels the model invite-beta, so model access must be confirmed per account and run",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "atlas-qwen-image-3-schema-official",
+        "atlas-predictions-api-official"
+      ],
+      "load_bearing": true,
+      "last_verified": "2026-12-12",
+      "refresh_due": "2027-03-12",
+      "owner": "creative-provider-owner",
+      "freshness_tier": "api_policy"
+    },
+    {
+      "id": "CLM-0304",
+      "statement": "Atlas states Qwen Image 3.0 text-to-image costs $0.03 per image at 1K (its pricing list marks the 1K and 2K figure Estimated and says resolution and quality may select another rate) and labels the model invite-beta. Atlas states Standard Services Customer Content may be retained up to 7 days unless documentation or agreements say otherwise, that it does not use Customer Content to train Atlas-hosted models unless authorized in writing, and that third-party model providers follow their own terms. Its retention docs default generated media to 14 days and let a request header shorten media expiry or delete the request record once terminal.",
+      "scope": "Atlas Cloud cost, retention and training terms relevant to the opt-in image adapter, verified 2026-12-12; not a quote, contract or account-specific term",
+      "classification": "evidence-based",
+      "verdict": "verified",
+      "source_ids": [
+        "atlas-pricing-official",
+        "atlas-data-retention-official",
+        "atlas-data-retention-docs-official",
+        "atlas-legal-terms-official",
+        "atlas-qwen-image-3-schema-official"
+      ],
+      "load_bearing": false,
+      "last_verified": "2026-12-12",
+      "refresh_due": "2027-01-11",
+      "owner": "creative-provider-owner",
+      "freshness_tier": "cliff",
+      "contradiction": "Atlas gives three retention figures for generated output: the data retention policy says Standard Services Customer Content may be retained up to 7 days, the retention docs default generated media to 14 days, and the model schema says output URLs are valid for about 24 hours."
     }
   ]
 }

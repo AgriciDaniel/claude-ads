@@ -127,7 +127,7 @@ def test_pinterest_snapchat_tiktok_amazon_x_and_apple_guidance_are_current(repo_
     assert "2027-02-15" not in snap
 
     tiktok = _text(repo_root, "tiktok-audit.md")
-    for fragment in ("2027-01-01", "Legacy Manual Flow", "Upgraded Smart+ APIs", "GMV Max", "CLM-0230"):
+    for fragment in ("2027-01-01", "Legacy Manual Flow", "Upgraded Smart+ APIs", "GMV Max", "CLM-0230", "Lead Generation"):
         assert fragment in tiktok
 
     apple = _text(repo_root, "apple-audit.md")

@@ -310,6 +310,13 @@ def test_live_workflows_are_valid_sha_pinned_and_v3_aligned() -> None:
     assert installer_matrix["python-version"] == ["3.12", "3.13"]
     assert "changes" in jobs["installer-matrix"]["needs"]
     assert "changes" in jobs["managed-install-matrix"]["needs"]
+    assert "changes" in jobs["macos-pdf"]["needs"]
+    assert jobs["macos-pdf"]["runs-on"] == "macos-15"
+    assert "macos-pdf" in jobs["validate"]["needs"]
+    validate_step = jobs["validate"]["steps"][0]
+    assert "RUN_MACOS_PDF" in validate_step["env"]
+    assert "MACOS_PDF_RESULT" in validate_step["env"]
+    assert "$MACOS_PDF_RESULT" in validate_step["run"]
     assert "pip install --no-deps -e ." not in (REPO_ROOT / ".github/workflows/ci.yml").read_text(
         encoding="utf-8"
     )
@@ -654,7 +661,7 @@ def test_sensitive_artifact_ignore_patterns_are_present() -> None:
 
 
 def test_release_grounding_and_vulnerability_gates_on_live_repo() -> None:
-    as_of = date(2026, 12, 1)
+    as_of = date(2026, 12, 12)
     result = check_grounding_and_capabilities(REPO_ROOT, as_of)
     assert result["platform_count"] == 12
     assert result["enabled_scoring_profile_count"] == 2
@@ -673,7 +680,7 @@ def test_release_grounding_and_vulnerability_gates_on_live_repo() -> None:
 
 def test_live_release_gate_passes() -> None:
     report = evaluate_release_gate(
-        REPO_ROOT, as_of=date(2026, 12, 1), run_claude_cli=False
+        REPO_ROOT, as_of=date(2026, 12, 12), run_claude_cli=False
     )
     assert report["release_gate_satisfied"] is True, report
     assert "tree_sha" in report["subject"]
@@ -684,12 +691,12 @@ def test_release_gate_report_is_accepted_by_product_status(tmp_path: Path) -> No
     from claude_ads_core.product_status import evaluate_product_status
 
     report = evaluate_release_gate(
-        REPO_ROOT, as_of=date(2026, 12, 1), run_claude_cli=False
+        REPO_ROOT, as_of=date(2026, 12, 12), run_claude_cli=False
     )
     gate_path = tmp_path / "gate.json"
     gate_path.write_text(json.dumps(report), encoding="utf-8")
     status = evaluate_product_status(
-        REPO_ROOT, as_of=date(2026, 12, 1), release_gate_path=gate_path
+        REPO_ROOT, as_of=date(2026, 12, 12), release_gate_path=gate_path
     )
     assert status["release_gate"]["release_gate_satisfied"] is True
 

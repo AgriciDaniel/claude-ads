@@ -78,9 +78,11 @@ apply to Search and Shopping inventory only).
 ### AI Max for Search and DSA cutover diagnostics (`G-AI1`, `G95`)
 
 Before the DSA cutover (Google's posts conflict: the June 2026 post says new-DSA
-creation ends January 2027 with automatic AI Max upgrades from February 2027; the
-August 2026 post gives a February 1 to 28, 2027 automigration window), inspect AI Max enablement, text guidelines, and search-term match
-sources:
+creation ends January 2027 with automatic upgrades from February 2027; the August
+2026 post gives a February 1 to 28, 2027 automigration window. They also differ on
+the upgrade target: Performance Max or AI-powered Search in June, standard Search
+ad groups with AI Max in August), inspect AI Max enablement, text guidelines, and
+search-term match sources:
 
 ```sql
 SELECT campaign.id,

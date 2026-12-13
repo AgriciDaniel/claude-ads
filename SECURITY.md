@@ -47,6 +47,8 @@ The following endpoints may be contacted at runtime. All user-supplied URLs pass
 | `api.stability.ai` | Stability AI image generation (fallback path) | `plugins/paid-ads/scripts/generate_image.py` | API key (env var) |
 | `api.replicate.com` | Replicate model invocation (fallback path) | `plugins/paid-ads/scripts/generate_image.py` | API key (env var) |
 | Replicate-returned result URL | Fetch generated image bytes | `plugins/paid-ads/scripts/generate_image.py` | HTTPS check + SSRF revalidation via `url_utils.validate_url` |
+| `api.atlascloud.ai` | Atlas Cloud image submission and prediction polling (opt-in fallback path) | `plugins/paid-ads/scripts/generate_image.py` | API key (env var) |
+| Atlas Cloud-returned output URL | Fetch generated image bytes without the Atlas credential | `plugins/paid-ads/scripts/generate_image.py` | HTTPS check + SSRF revalidation via `url_utils.guarded_request` |
 | User-supplied URLs | Landing page analysis, screenshot capture, page fetch | `plugins/paid-ads/scripts/analyze_landing.py`, `capture_screenshot.py`, `fetch_page.py` | DNS-pinned HTTP (10 MiB cap); browser denied by default unless explicit `--allow-local-browser` or attested egress sandbox (`CLAUDE_ADS_REQUIRE_EGRESS_ATTESTATION=1`) |
 | `github.com` (read-only, via git clone) | Skill installation | `install.sh`, `install.ps1` | Hardcoded repo URL |
 | PyPI (`pypi.org`, `files.pythonhosted.org`) | Python dependency install | `install.sh`, `install.ps1` | Hardcoded; hash-pinned wheels |

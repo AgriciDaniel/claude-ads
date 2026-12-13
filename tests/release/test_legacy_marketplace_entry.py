@@ -70,7 +70,7 @@ def legacy_repo(tmp_path: Path) -> Path:
 def test_allowlisted_legacy_entry_passes_before_expiry(tmp_path: Path) -> None:
     root = legacy_repo(tmp_path)
     assert audit_repository(root, run_claude_cli=False, today=BEFORE_EXPIRY) == []
-    assert audit_repository(root, run_claude_cli=False, today=date(2026, 12, 1)) == []
+    assert audit_repository(root, run_claude_cli=False, today=date(2026, 12, 12)) == []
 
 
 @pytest.mark.parametrize("today", [ON_EXPIRY, AFTER_EXPIRY])

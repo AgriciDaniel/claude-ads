@@ -7,12 +7,15 @@ embedding the source bundle in the output.
 
 from __future__ import annotations
 
+import contextlib
 import html
 import importlib
 import json
 import os
 import re
 import stat
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Mapping
@@ -400,17 +403,158 @@ def _build_deny_url_fetcher(weasyprint: Any) -> Any:
     return _DenyAllURLFetcher()
 
 
-def _render_pdf_layout(bundle: Mapping[str, Any]) -> bytes:
-    """Render an already validated bundle through the WeasyPrint bridge."""
+_PDF_PACKAGE_MISSING = (
+    "PDF rendering requires the optional 'weasyprint' package; "
+    "install WeasyPrint or render Markdown/HTML instead"
+)
 
-    source = _render_html_layout(bundle)
+# macOS dyld reads DYLD_* variables only at process start and strips them when a
+# command passes through a protected binary such as /bin/bash, so a Homebrew
+# Pango/GLib in /opt/homebrew/lib is invisible to an already running Python. On
+# that failure the render is retried once in a child Python started with
+# DYLD_FALLBACK_LIBRARY_PATH extended by the Homebrew library folders.
+_DYLD_FALLBACK_VAR = "DYLD_FALLBACK_LIBRARY_PATH"
+_PDF_CHILD_MARKER = "CLAUDE_ADS_PDF_RENDER_CHILD"
+_PDF_CHILD_TIMEOUT_SECONDS = 120
+# Report PDFs are usually well under 1 MiB. 64 MiB caps the HTML sent to the child
+# and the PDF it may return: the child exits with _PDF_CHILD_EXIT_OVERSIZE instead
+# of writing more. The parent also checks the size of what it read once the child
+# exits, which is a result check, not a bound on the memory used while reading.
+_PDF_CHILD_MAX_BYTES = 64 * 1024 * 1024
+_PDF_CHILD_EXIT_LIBRARY = 3
+_PDF_CHILD_EXIT_FETCH_DENIED = 4
+_PDF_CHILD_EXIT_RENDER_FAILED = 5
+_PDF_CHILD_EXIT_OVERSIZE = 6
+_PDF_CHILD_EXIT_PACKAGE_MISSING = 7
+# argv[1] is this package's parent folder. Later arguments are the parent's own
+# sys.path entries, so a WeasyPrint the parent could find (user site, PYTHONPATH)
+# is found by the isolated child too.
+_PDF_CHILD_BOOTSTRAP = (
+    "import sys; sys.path.insert(0, sys.argv[1]); "
+    "sys.path.extend(p for p in sys.argv[2:] if p not in sys.path); "
+    "from claude_ads_core._pdf_render_child import main; raise SystemExit(main())"
+)
+# dyld's documented default fallback folders. Setting DYLD_FALLBACK_LIBRARY_PATH
+# replaces the defaults, so a value built from scratch keeps them at the end.
+_DYLD_DEFAULT_FALLBACK = ("/usr/local/lib", "/usr/lib")
+
+
+def _is_macos() -> bool:
+    return sys.platform == "darwin"
+
+
+def _directory_exists(path: str) -> bool:
+    return os.path.isdir(path)
+
+
+def _import_weasyprint() -> Any:
+    """Import WeasyPrint with anything it prints sent to stderr, not stdout.
+
+    WeasyPrint prints an installation help banner to stdout when its native
+    libraries fail to load. stdout can carry a PDF or JSON result, so the banner
+    must never reach it.
+    """
+
+    with contextlib.redirect_stdout(sys.stderr):
+        return importlib.import_module("weasyprint")
+
+
+def _native_library_message() -> str:
+    message = "WeasyPrint is installed but its native libraries (Pango/GLib) could not be loaded; "
+    if _is_macos():
+        message += (
+            "install them with 'brew install pango', and if they are already installed the "
+            "Homebrew lib folder (for example /opt/homebrew/lib) may need to be on "
+            "DYLD_FALLBACK_LIBRARY_PATH; "
+        )
+    else:
+        message += "install Pango with your system package manager; "
+    return message + "or render Markdown/HTML instead"
+
+
+def _macos_retry_library_path() -> str | None:
+    """Return the DYLD_FALLBACK_LIBRARY_PATH value for a child render, or None.
+
+    None means no retry: not macOS, already inside a render child, no Homebrew
+    library folder on disk, or the variable already lists every candidate.
+    """
+
+    if not _is_macos() or os.environ.get(_PDF_CHILD_MARKER):
+        return None
+    existing = os.environ.get(_DYLD_FALLBACK_VAR, "")
+    present = [part for part in existing.split(":") if part]
+    candidates: list[str] = []
+    prefix = os.environ.get("HOMEBREW_PREFIX", "").strip()
+    # Only an absolute prefix that cannot split or end the colon separated list.
+    if prefix and os.path.isabs(prefix) and ":" not in prefix and "\0" not in prefix:
+        candidates.append(os.path.join(prefix, "lib"))
+    candidates.extend(("/opt/homebrew/lib", "/usr/local/lib"))
+    added: list[str] = []
+    for candidate in candidates:
+        if candidate in present or candidate in added:
+            continue
+        if _directory_exists(candidate):
+            added.append(candidate)
+    if not added:
+        return None
+    if existing:
+        return ":".join([existing, *added])
+    return ":".join([*added, *(path for path in _DYLD_DEFAULT_FALLBACK if path not in added)])
+
+
+def _render_pdf_in_child(source: str, library_path: str) -> bytes:
+    """Render *source* in a child Python whose dyld can see the Homebrew libraries."""
+
+    payload = source.encode("utf-8")
+    if len(payload) > _PDF_CHILD_MAX_BYTES:
+        raise ReportRenderError("PDF source exceeds the renderer size limit")
+    package_parent = str(Path(__file__).resolve().parent.parent)
+    cwd = os.getcwd()
+    search_path = [entry for entry in sys.path if entry and entry != cwd and os.path.isabs(entry)]
+    env = dict(os.environ)
+    env[_DYLD_FALLBACK_VAR] = library_path
+    env[_PDF_CHILD_MARKER] = "1"
     try:
-        weasyprint = importlib.import_module("weasyprint")
-    except (ImportError, OSError) as exc:
-        raise PDFDependencyError(
-            "PDF rendering requires the optional 'weasyprint' package and its system libraries; "
-            "install WeasyPrint or render Markdown/HTML instead"
-        ) from exc
+        completed = subprocess.run(
+            [sys.executable, "-I", "-c", _PDF_CHILD_BOOTSTRAP, package_parent, *search_path],
+            input=payload,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env=env,
+            timeout=_PDF_CHILD_TIMEOUT_SECONDS,
+            close_fds=True,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise ReportRenderError(
+            f"PDF rendering timed out after {_PDF_CHILD_TIMEOUT_SECONDS} seconds"
+        ) from None
+    except OSError:
+        raise ReportRenderError("PDF renderer process could not be started") from None
+    code = completed.returncode
+    output = completed.stdout
+    if code == _PDF_CHILD_EXIT_LIBRARY:
+        raise PDFDependencyError(_native_library_message())
+    if code == _PDF_CHILD_EXIT_PACKAGE_MISSING:
+        raise PDFDependencyError(_PDF_PACKAGE_MISSING)
+    if code == _PDF_CHILD_EXIT_FETCH_DENIED:
+        raise ReportRenderError(_URL_FETCH_DENIED)
+    if code == _PDF_CHILD_EXIT_OVERSIZE:
+        raise ReportRenderError("PDF output exceeds the renderer size limit")
+    if code == _PDF_CHILD_EXIT_RENDER_FAILED:
+        raise ReportRenderError("PDF rendering failed in the renderer process")
+    if code != 0:
+        raise ReportRenderError(f"PDF renderer process exited with status {code}")
+    if not isinstance(output, bytes) or len(output) > _PDF_CHILD_MAX_BYTES:
+        raise ReportRenderError("PDF output exceeds the renderer size limit")
+    if not output.startswith(b"%PDF"):
+        raise ReportRenderError("PDF renderer returned an invalid result")
+    return output
+
+
+def _write_pdf(weasyprint: Any, source: str) -> bytes:
+    """Render HTML *source* with an imported WeasyPrint and no URL fetching."""
+
     fatal_fetch_error = getattr(getattr(weasyprint, "urls", None), "FatalURLFetchingError", None)
     if not (isinstance(fatal_fetch_error, type) and issubclass(fatal_fetch_error, BaseException)):
         fatal_fetch_error = ReportRenderError
@@ -435,6 +579,24 @@ def _render_pdf_layout(bundle: Mapping[str, Any]) -> bytes:
     if not isinstance(result, bytes):
         raise ReportRenderError("PDF renderer returned an invalid result")
     return result
+
+
+def _render_pdf_layout(bundle: Mapping[str, Any]) -> bytes:
+    """Render an already validated bundle through the WeasyPrint bridge."""
+
+    source = _render_html_layout(bundle)
+    library_path: str | None = None
+    try:
+        weasyprint = _import_weasyprint()
+    except ImportError as exc:
+        raise PDFDependencyError(_PDF_PACKAGE_MISSING) from exc
+    except OSError as exc:
+        library_path = _macos_retry_library_path()
+        if library_path is None:
+            raise PDFDependencyError(_native_library_message()) from exc
+    if library_path is not None:
+        return _render_pdf_in_child(source, library_path)
+    return _write_pdf(weasyprint, source)
 
 
 def render_pdf(

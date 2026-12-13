@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       run_installer_matrix: ${{ steps.detect.outputs.run_installer_matrix }}
+      run_macos_pdf: ${{ steps.detect.outputs.run_macos_pdf }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -39,6 +40,7 @@ jobs:
         run: |
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "run_installer_matrix=true" >> "$GITHUB_OUTPUT"
+            echo "run_macos_pdf=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           base_ref="origin/${BASE_REF}"
@@ -49,6 +51,11 @@ jobs:
             echo "run_installer_matrix=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_installer_matrix=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$changed" | grep -Eq '^(plugins/paid-ads/claude_ads_core/|plugins/paid-ads/requirements\.lock$|requirements-dev\.lock$|pyproject\.toml$|\.github/requirements-schema-tests\.lock$|tests/conftest\.py$|tests/core/(test_reporting_macos_pdf|test_contracts)\.py$|tests/fixtures/reports/|\.github/workflows/ci\.yml$)'; then
+            echo "run_macos_pdf=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_macos_pdf=false" >> "$GITHUB_OUTPUT"
           fi
 
   repository-audit:
@@ -233,6 +240,53 @@ jobs:
           ./uninstall.ps1 -Target claude -SkillDir "$probe/skills" -AgentDir "$probe/agents"
           if (Test-Path "$probe/skills/ads") { throw "owned skill survived uninstall" }
           if ((Get-Content -Raw "$probe/skills/unrelated-skill/SKILL.md").Trim() -ne "unrelated owner data") { throw "unrelated skill changed" }
+
+  macos-pdf:
+    # Issue #105: a Python that dyld starts without /opt/homebrew/lib cannot load
+    # a Homebrew Pango in process. This renders a real PDF on macOS with
+    # Homebrew Pango and the actions/setup-python Python, so the renderer's child
+    # process retry is exercised end to end.
+    name: PDF render on macOS with Homebrew Pango
+    needs: [changes]
+    if: ${{ needs.changes.outputs.run_macos_pdf == 'true' }}
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Pango from Homebrew
+        run: brew install pango
+
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r plugins/paid-ads/requirements.lock
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-schema-tests.lock
+
+      - name: Report whether WeasyPrint loads in process
+        shell: bash
+        run: |
+          if python -c "import weasyprint" >/dev/null 2>&1; then
+            echo "WeasyPrint loads in process, so this run does not exercise the child retry" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "WeasyPrint cannot load Pango in process, so the tests below use the child retry" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Includes an end to end CLI render of a real PDF that also checks that
+      # stdout carries only the JSON result.
+      - name: Run the PDF renderer tests natively
+        env:
+          PYTHONPATH: plugins/paid-ads
+        run: python -m pytest tests/core/test_reporting_macos_pdf.py -v --tb=short -rs
 
   managed-install-matrix:
     name: Managed install (${{ matrix.os }}, Python ${{ matrix.python-version }})
@@ -433,7 +487,7 @@ jobs:
   validate:
     name: validate
     if: always()
-    needs: [changes, repository-audit, core-tests, full-tests, installer-matrix, managed-install-matrix, linux-floor, package-smoke]
+    needs: [changes, repository-audit, core-tests, full-tests, installer-matrix, macos-pdf, managed-install-matrix, linux-floor, package-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -442,10 +496,12 @@ jobs:
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           RUN_INSTALLER_MATRIX: ${{ needs.changes.outputs.run_installer_matrix }}
+          RUN_MACOS_PDF: ${{ needs.changes.outputs.run_macos_pdf }}
           REPOSITORY_AUDIT_RESULT: ${{ needs.repository-audit.result }}
           CORE_TESTS_RESULT: ${{ needs.core-tests.result }}
           FULL_TESTS_RESULT: ${{ needs.full-tests.result }}
           INSTALLER_MATRIX_RESULT: ${{ needs.installer-matrix.result }}
+          MACOS_PDF_RESULT: ${{ needs.macos-pdf.result }}
           MANAGED_INSTALL_MATRIX_RESULT: ${{ needs.managed-install-matrix.result }}
           LINUX_FLOOR_RESULT: ${{ needs.linux-floor.result }}
           PACKAGE_SMOKE_RESULT: ${{ needs.package-smoke.result }}
@@ -469,4 +525,8 @@ jobs:
                 exit 1
               fi
             done
+          fi
+          if [ "$RUN_MACOS_PDF" = "true" ] && [ "$MACOS_PDF_RESULT" != "success" ]; then
+            echo "Required macOS PDF gate did not succeed: $MACOS_PDF_RESULT" >&2
+            exit 1
           fi
