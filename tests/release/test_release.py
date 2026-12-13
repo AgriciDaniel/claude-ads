@@ -310,6 +310,13 @@ def test_live_workflows_are_valid_sha_pinned_and_v3_aligned() -> None:
     assert installer_matrix["python-version"] == ["3.12", "3.13"]
     assert "changes" in jobs["installer-matrix"]["needs"]
     assert "changes" in jobs["managed-install-matrix"]["needs"]
+    assert "changes" in jobs["macos-pdf"]["needs"]
+    assert jobs["macos-pdf"]["runs-on"] == "macos-15"
+    assert "macos-pdf" in jobs["validate"]["needs"]
+    validate_step = jobs["validate"]["steps"][0]
+    assert "RUN_MACOS_PDF" in validate_step["env"]
+    assert "MACOS_PDF_RESULT" in validate_step["env"]
+    assert "$MACOS_PDF_RESULT" in validate_step["run"]
     assert "pip install --no-deps -e ." not in (REPO_ROOT / ".github/workflows/ci.yml").read_text(
         encoding="utf-8"
     )

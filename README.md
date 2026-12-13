@@ -142,6 +142,8 @@ cd claude-ads
 bash install.sh --deps-only
 ```
 
+On macOS, PDF output also needs Pango from Homebrew; see the macOS PDF note under [Multi-Host Standalone Installer](#3-multi-host-standalone-installer-linux-macos-windows).
+
 ### 2. `claude.ai` Skill ZIP Upload
 
 Download `paid-ads-3.0.0-claude-ai-skill.zip` and `SHA256SUMS` from the GitHub Release page, verify the single-file checksum (`grep paid-ads-3.0.0-claude-ai-skill.zip SHA256SUMS | shasum -a 256 -c`), and upload the single-root Markdown-only ZIP (`ads/SKILL.md`, `ads/references/*`, `ads/skills/ads-*/SKILL.md`) directly in `claude.ai` Skills. `claude.ai` registers one skill, `ads`. The workflow and platform skills under `ads/skills/` are reference files that the root skill loads when needed; they do not trigger on their own, so start every request through the root skill.
@@ -188,6 +190,7 @@ Set-Location claude-ads
 
 Managed dependencies require CPython `3.11` to `3.13` and support Linux (`x86_64`, `arm64`, glibc >= 2.28; musl is unsupported), macOS (`arm64`, macOS 11+), and Windows (`amd64`). The installer automatically probes `$CLAUDE_ADS_PYTHON`, `python3.13`, `python3.12`, `python3.11`, `uv python find --system --no-project`, and `python3` (or `py -3.13`/`3.12`/`3.11` on Windows), and prints a clear message when it finds no supported Python, an old glibc, or musl. Use `--no-deps` (PowerShell: `-NoDeps`) for a skill-only install.
 
+- **macOS PDF output:** PDF reports need Pango (`brew install pango`). The runtime adds the Homebrew library folder automatically when it renders a PDF, because macOS does not search `/opt/homebrew/lib` by default. If you call WeasyPrint directly and it cannot load `libgobject-2.0-0`, run that command with `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`.
 - **Intel (`x86_64`) Macs:** managed wheels are published for Apple silicon only, so run `bash install.sh --source=local --no-deps`. The skills work; the local `claude-ads-core` runtime does not install.
 - **Symlinked skills directory:** if a dotfile manager (GNU Stow, chezmoi) makes `~/.claude/skills` a symlink, the installer accepts it when the real directory is inside your home, owned by you, and not world-writable. Other symlinked targets are refused.
 - **Windows profile paths** with spaces or parentheses (for example `C:\Users\John (Contoso)`) are supported.
