@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-01",
+  "generated_at": "2026-12-12",
   "sources": [
     {
       "id": "claude-ads-v181-tree",
@@ -1199,15 +1199,15 @@
       "locator": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/recent-changes",
       "source_type": "api-doc",
       "authority_tier": 1,
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "confidence": "high",
       "license": "First-party terms; citation and original summary only",
       "redistribution": "metadata-only",
       "claim_ids": [
         "CLM-0217"
       ],
-      "notes": "2026-12-01 verification: Recent changes re-read: from 2026-12-15 publisher-list creation on 202610 or earlier returns SURFACE_AWARE_API_VERSION_REQUIRED, legacy list updates return LEGACY_PUBLISHER_LIST_UPDATE_NOT_ALLOWED, and EU-targeted campaigns without politicalIntent are rejected; 202611 latest; 202601 sunsets 2027-01-15. 2026-11-27 verification: Version 202611 is latest. Versions 202510 (2026-10-15) and 202511 (2026-11-16) are retired; version 202601 sunsets 2027-01-15. Legacy Geo targeting ended 2026-08-31 (400 INVALID_VALUE_FOR_FIELD).",
+      "notes": "2026-12-12 verification: Recent changes re-read in a live browser: 202611 still marked Latest; publisher-list surface enforcement on every API version and the EU politicalIntent rejection both still dated December 15, 2026; version sunsets 202511 Nov 16, 2026 and 202601 Jan 15, 2027 unchanged. 2026-12-01 verification: Recent changes re-read: from 2026-12-15 publisher-list creation on 202610 or earlier returns SURFACE_AWARE_API_VERSION_REQUIRED, legacy list updates return LEGACY_PUBLISHER_LIST_UPDATE_NOT_ALLOWED, and EU-targeted campaigns without politicalIntent are rejected; 202611 latest; 202601 sunsets 2027-01-15. 2026-11-27 verification: Version 202611 is latest. Versions 202510 (2026-10-15) and 202511 (2026-11-16) are retired; version 202601 sunsets 2027-01-15. Legacy Geo targeting ended 2026-08-31 (400 INVALID_VALUE_FOR_FIELD).",
       "freshness_tier": "cliff",
       "sunset_date": "2026-12-15"
     },
@@ -1714,15 +1714,15 @@
       "source_type": "first-party-blog",
       "authority_tier": 1,
       "published_at": "2026-04-15",
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "confidence": "high",
       "license": "Google terms; citation only",
       "redistribution": "metadata-only",
       "claim_ids": [
         "CLM-0225"
       ],
-      "notes": "2026-12-01 verification: Superseded for timing by the June and August 2026 developer posts, which conflict on the creation cutoff. 2026-10-12 verification: Post dated 2026-04-15 originally said legacy features such as Dynamic Search Ads would start upgrading to AI Max in September. An update dated 2026-06-11 extends the Dynamic Search Ads sunset and automatic upgrade, which will begin in February 2027, and says automatic upgrades for Automatically Created Assets and campaign-level broad match continue starting September 2026. Help-center pages were not re-read for timing and may still show the earlier date.",
+      "notes": "2026-12-12 verification: Post re-read in a live browser: still dated April 15, 2026 with an \"Updated June 11, 2026\" note moving the DSA sunset and auto-upgrade to begin in February 2027; the original body below the note still says September, so the post contradicts itself; no later update. 2026-12-01 verification: Superseded for timing by the June and August 2026 developer posts, which conflict on the creation cutoff. 2026-10-12 verification: Post dated 2026-04-15 originally said legacy features such as Dynamic Search Ads would start upgrading to AI Max in September. An update dated 2026-06-11 extends the Dynamic Search Ads sunset and automatic upgrade, which will begin in February 2027, and says automatic upgrades for Automatically Created Assets and campaign-level broad match continue starting September 2026. Help-center pages were not re-read for timing and may still show the earlier date.",
       "freshness_tier": "cliff",
       "sunset_date": "2027-01-01"
     },
@@ -1837,8 +1837,8 @@
       "locator": "https://business-api.tiktok.com/portal/docs/create-a-campaign/v1.3",
       "source_type": "api-doc",
       "authority_tier": 1,
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "freshness_tier": "cliff",
       "sunset_date": "2027-01-01",
       "confidence": "high",
@@ -1847,7 +1847,7 @@
       "claim_ids": [
         "CLM-0230"
       ],
-      "notes": "2026-12-01 verification: Banner schedules the 2027-01-01 Legacy Manual Flow cutoff for non-Search campaigns on /campaign/create/, /campaign/copy/task/create/, /adgroup/create/, /ad/create/, and /ad/aco/create/, pointing to Upgraded Smart+ APIs. No GMV Max mention."
+      "notes": "2026-12-12 verification: Page re-read in a live browser (title now \"Create a Manual Campaign\"): banner still dates the cutoff January 1, 2027 for the same five endpoints and limits it to Sales, App Promotion, and Lead Generation objectives; an Important box names the affected objective enums and points to /smart_plus/campaign/create/; GMV Max appears only in site navigation, not in the banner or body; no last-updated date shown. 2026-12-01 verification: Banner schedules the 2027-01-01 Legacy Manual Flow cutoff for non-Search campaigns on /campaign/create/, /campaign/copy/task/create/, /adgroup/create/, /ad/create/, and /ad/aco/create/, pointing to Upgraded Smart+ APIs. No GMV Max mention."
     },
     {
       "id": "apple-ads-platform-campaigns-report-official",
@@ -1876,11 +1876,11 @@
       "claim_ids": [
         "CLM-0225"
       ],
-      "notes": "2026-12-01 verification: Post dated 2026-06-11. Timeline: January 2027, ability to create DSAs is removed; automatic upgrade postponed from September 2026 to February 2027.",
+      "notes": "2026-12-12 verification: Post re-read in a live browser: unchanged, no update note; timeline still January 2027 creation removal and February 2027 automigration to Performance Max or AI-powered Search campaigns. 2026-12-01 verification: Post dated 2026-06-11. Timeline: January 2027, ability to create DSAs is removed; automatic upgrade postponed from September 2026 to February 2027.",
       "sunset_date": "2027-01-01",
       "authority_tier": 1,
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "freshness_tier": "cliff",
       "confidence": "high",
       "redistribution": "metadata-only"
@@ -1895,11 +1895,11 @@
       "claim_ids": [
         "CLM-0225"
       ],
-      "notes": "2026-12-01 verification: Post dated 2026-08-12. DSA automigration window February 1 to 28, 2027; reminder notification 2027-01-15; says the ability to create new DSA ad groups will be removed but gives no separate date.",
+      "notes": "2026-12-12 verification: Post re-read in a live browser: unchanged, no update note; January 15, 2027 reminder notification and February 1 to 28, 2027 automigration to standard Search ad groups with AI Max enabled; no newer DSA post in the December 2026 developer blog list. 2026-12-01 verification: Post dated 2026-08-12. DSA automigration window February 1 to 28, 2027; reminder notification 2027-01-15; says the ability to create new DSA ad groups will be removed but gives no separate date.",
       "sunset_date": "2027-01-01",
       "authority_tier": 1,
-      "retrieved_at": "2026-12-01",
-      "refresh_due": "2026-12-31",
+      "retrieved_at": "2026-12-12",
+      "refresh_due": "2027-01-11",
       "freshness_tier": "cliff",
       "confidence": "high",
       "redistribution": "metadata-only"

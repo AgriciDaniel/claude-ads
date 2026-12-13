@@ -9,8 +9,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
-FIXTURE_AS_OF = date(2026, 12, 1)
+FIXTURE_AS_OF = date(2026, 12, 12)
 BASELINE_VERIFIED = date(2026, 11, 27)
+# Cliff entries are re-verified in snapshots. A snapshot may refresh only the
+# entries whose sunsets are due, so older cliff snapshots stay valid while
+# their refresh window still covers FIXTURE_AS_OF.
+CLIFF_SNAPSHOTS = {date(2026, 12, 1), FIXTURE_AS_OF}
+KNOWN_VERIFICATION_DATES = {BASELINE_VERIFIED, *CLIFF_SNAPSHOTS}
 TIER_DAYS = {
     "cliff": 30,
     "api_policy": 90,
@@ -292,10 +297,11 @@ def test_platform_grounding_claims_are_load_bearing_and_tiered_fresh(repo_root):
         assert tier in TIER_DAYS
         last_verified = date.fromisoformat(claim["last_verified"])
         refresh_due = date.fromisoformat(claim["refresh_due"])
-        assert last_verified in {BASELINE_VERIFIED, FIXTURE_AS_OF}, claim["id"]
+        assert last_verified in KNOWN_VERIFICATION_DATES, claim["id"]
         if tier == "cliff":
-            assert last_verified == FIXTURE_AS_OF, claim["id"]
+            assert last_verified in CLIFF_SNAPSHOTS, claim["id"]
         assert (refresh_due - last_verified).days == TIER_DAYS[tier]
+        assert last_verified <= FIXTURE_AS_OF <= refresh_due, claim["id"]
         if claim["load_bearing"]:
             assert claim["verdict"] == "verified"
             for source_id in claim["source_ids"]:
@@ -304,9 +310,9 @@ def test_platform_grounding_claims_are_load_bearing_and_tiered_fresh(repo_root):
                 assert src_tier in TIER_DAYS
                 retrieved = date.fromisoformat(source["retrieved_at"])
                 src_due = date.fromisoformat(source["refresh_due"])
-                assert retrieved in {BASELINE_VERIFIED, FIXTURE_AS_OF}, source_id
+                assert retrieved in KNOWN_VERIFICATION_DATES, source_id
                 if src_tier == "cliff":
-                    assert retrieved == FIXTURE_AS_OF, source_id
+                    assert retrieved in CLIFF_SNAPSHOTS, source_id
                 assert (src_due - retrieved).days == TIER_DAYS[src_tier]
                 assert retrieved <= FIXTURE_AS_OF <= src_due
 

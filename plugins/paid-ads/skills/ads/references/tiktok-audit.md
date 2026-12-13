@@ -38,18 +38,21 @@ The registered sources below cover only the measurement, API, and import foundat
 - `tiktok-basic-report-dimensions-v13-official`: [TikTok v1.3 basic-report supported dimensions](https://business-api.tiktok.com/portal/docs/basic-reports-supported-dimensions/v1.3)
 - `tiktok-basic-report-metrics-v13-official`: [TikTok v1.3 basic-report supported metrics](https://business-api.tiktok.com/portal/docs/basic-reports-supported-metrics/v1.3)
 
-## API migration cliff verified 2026-12-01
+## API migration cliff verified 2026-12-12
 
 - **2027-01-01 Legacy Manual Flow cutoff (`cliff`, `CLM-0230`):** A banner on
   TikTok API for Business schedules a **2027-01-01** Legacy Manual Flow cutoff
-  for creating **non-Search** campaigns through `/campaign/create/`,
-  `/campaign/copy/task/create/`, `/adgroup/create/`, `/ad/create/`, and
-  `/ad/aco/create/`, directing integrations to the **Upgraded Smart+ APIs**. The
-  banner does not mention **GMV Max**; verify TikTok Shop routing separately
-  before advising on it.
+  for creating or copying **non-Search** campaigns, and creating ad groups or
+  ads under them, through `/campaign/create/`, `/campaign/copy/task/create/`,
+  `/adgroup/create/`, `/ad/create/`, and `/ad/aco/create/` for the **Sales, App
+  Promotion, and Lead Generation** objectives, directing integrations to the
+  **Upgraded Smart+ APIs**. The banner does not mention **GMV Max**; verify
+  TikTok Shop routing separately before advising on it.
 - Flag any API automation or campaign-creation workflow still calling those
-  Legacy Manual Flow endpoints for non-Search campaigns ahead of 2027-01-01. Active `v1.3` BASIC reporting (`CLM-0204`) remains separate and
-  supports `ad_id_v2` across Manual Ads, Smart+, and Upgraded Smart+ campaigns.
+  Legacy Manual Flow endpoints for non-Search Sales, App Promotion, or Lead
+  Generation campaigns ahead of 2027-01-01. Active `v1.3` BASIC reporting
+  (`CLM-0204`) remains separate and supports `ad_id_v2` across Manual Ads,
+  Smart+, and Upgraded Smart+ campaigns.
 
 ## Control registry
 
