@@ -5,9 +5,9 @@ This local CLI is a fallback for environments whose approved image capability is
 not exposed through a host-native tool. It has no default provider or model.
 Select both from current capability evidence for every run.
 
-Implemented adapters are Gemini, OpenAI, Stability AI, and Replicate. Adapter
-availability does not imply operator approval, account access, model availability,
-or fitness for a placement.
+Implemented adapters are Atlas Cloud, Gemini, OpenAI, Stability AI, and
+Replicate. Adapter availability does not imply operator approval, account access,
+model availability, or fitness for a placement.
 
 Usage:
     python generate_image.py "prompt text" --provider "$ADS_IMAGE_PROVIDER" --model "$ADS_IMAGE_MODEL" --ratio 9:16 --output ad.png
@@ -20,6 +20,7 @@ Environment variables:
     OPENAI_API_KEY       Required for openai provider
     STABILITY_API_KEY    Required for stability provider
     REPLICATE_API_TOKEN  Required for replicate provider
+    ATLASCLOUD_API_KEY   Required for atlas provider
 
 See ads/references/image-providers.md for pricing and capability details.
 """
@@ -93,6 +94,19 @@ MAX_BATCH_SIZE = 50
 MAX_BATCH_FILE_BYTES = 1 * 1024 * 1024  # 1 MiB max batch JSON size
 MAX_DIMENSION = 8192
 MAX_GENERATED_IMAGE_BYTES = 25 * 1024 * 1024
+
+# Atlas Cloud asynchronous prediction API (opt-in adapter; no default model).
+ATLAS_API_BASE = "https://api.atlascloud.ai"
+ATLAS_MAX_POLL_ATTEMPTS = 60
+ATLAS_POLL_INTERVAL_SECONDS = 2
+ATLAS_MAX_JSON_BYTES = 1 * 1024 * 1024
+# The text-to-image schema states a size range of 512*512 to 2048*2048.
+ATLAS_MIN_DIMENSION = 512
+ATLAS_MAX_DIMENSION = 2048
+# Statuses the Atlas predictions docs say to keep polling on (checked 2026-12-12).
+ATLAS_PENDING_STATUSES = frozenset({"created", "queued", "processing", "unknown"})
+ATLAS_FAILED_STATUSES = frozenset({"failed", "timeout"})
+_ATLAS_PREDICTION_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,199}")
 
 
 def _set_private_permissions(path: Path, descriptor: int | None = None) -> None:
@@ -524,11 +538,13 @@ def _get_api_key(provider: str) -> str:
         "openai":    ("OPENAI_API_KEY",       "platform.openai.com/api-keys"),
         "stability": ("STABILITY_API_KEY",    "platform.stability.ai"),
         "replicate": ("REPLICATE_API_TOKEN",  "replicate.com/account/api-tokens"),
+        "atlas":     ("ATLASCLOUD_API_KEY",   "www.atlascloud.ai"),
     }
 
     if provider not in key_map:
         print(
-            f"Error: Unknown provider '{provider}'. Valid options: gemini, openai, stability, replicate",
+            f"Error: Unknown provider '{provider}'. Valid options: "
+            "gemini, openai, stability, replicate, atlas",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -875,6 +891,151 @@ def generate_replicate(prompt: str, width: int, height: int, api_key: str, model
     return _bounded_png_response(resp, "Replicate image download")
 
 
+class AtlasResponseError(RuntimeError):
+    """Atlas Cloud returned a response outside the documented adapter contract."""
+
+
+def _atlas_size(width: int, height: int) -> str:
+    """Return the Atlas ``width*height`` size or fail before any network call."""
+    for label, value in (("width", width), ("height", height)):
+        if (
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not ATLAS_MIN_DIMENSION <= value <= ATLAS_MAX_DIMENSION
+        ):
+            raise ValueError(
+                f"The atlas adapter accepts {label} {ATLAS_MIN_DIMENSION} to "
+                f"{ATLAS_MAX_DIMENSION} pixels; got {width}x{height}. Choose a ratio "
+                "or --size within that range instead of relying on resizing"
+            )
+    return f"{width}*{height}"
+
+
+def _atlas_prediction(response: Any, operation: str) -> dict[str, Any]:
+    """Read one bounded Atlas JSON response, always close it, and return its prediction."""
+    try:
+        status_code = getattr(response, "status_code", None)
+        if not isinstance(status_code, int) or not 200 <= status_code < 300:
+            raise AtlasResponseError(f"Atlas Cloud {operation} failed with HTTP {status_code}")
+        iterator = getattr(response, "iter_content", None)
+        if not callable(iterator):
+            raise AtlasResponseError(f"Atlas Cloud {operation} response is not stream-readable")
+        chunks: list[bytes] = []
+        total = 0
+        for chunk in iterator(chunk_size=64 * 1024):
+            if not chunk:
+                continue
+            if not isinstance(chunk, bytes):
+                raise AtlasResponseError(f"Atlas Cloud {operation} returned a non-bytes response chunk")
+            total += len(chunk)
+            if total > ATLAS_MAX_JSON_BYTES:
+                raise AtlasResponseError(
+                    f"Atlas Cloud {operation} response exceeds the {ATLAS_MAX_JSON_BYTES} byte limit"
+                )
+            chunks.append(chunk)
+        try:
+            payload = json.loads(b"".join(chunks).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise AtlasResponseError(f"Atlas Cloud {operation} returned invalid JSON") from exc
+    finally:
+        close = getattr(response, "close", None)
+        if callable(close):
+            close()
+    if not isinstance(payload, dict):
+        raise AtlasResponseError(f"Atlas Cloud {operation} returned a non-object response")
+    api_code = payload.get("code")
+    if api_code not in (None, 200):
+        raise AtlasResponseError(f"Atlas Cloud {operation} failed with API code {str(api_code)[:16]}")
+    prediction = payload.get("data")
+    if not isinstance(prediction, dict):
+        raise AtlasResponseError(f"Atlas Cloud {operation} returned an invalid prediction object")
+    return prediction
+
+
+def generate_atlas(prompt: str, width: int, height: int, api_key: str, model: str) -> bytes:
+    """Generate one image through Atlas Cloud's asynchronous prediction API.
+
+    Submits exactly one POST, polls the returned prediction a bounded number of
+    times, and downloads the first output without forwarding the credential.
+    """
+    size = _atlas_size(width, height)
+    try:
+        import requests
+    except ImportError:
+        print(
+            "Error: requests package required. Install with: "
+            "pip install --require-hashes -r requirements.lock",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    submission = guarded_request(
+        requests,
+        "POST",
+        f"{ATLAS_API_BASE}/api/v1/model/generateImage",
+        headers=headers,
+        json={"model": model, "prompt": prompt, "size": size, "n": 1},
+        stream=True,
+        timeout=120,
+    )
+    prediction = _atlas_prediction(submission, "submission")
+    prediction_id = prediction.get("id")
+    if not isinstance(prediction_id, str) or not _ATLAS_PREDICTION_ID_RE.fullmatch(prediction_id):
+        raise AtlasResponseError("Atlas Cloud submission did not return a valid prediction ID")
+
+    poll_url = f"{ATLAS_API_BASE}/api/v1/model/prediction/{prediction_id}"
+    for attempt in range(ATLAS_MAX_POLL_ATTEMPTS):
+        if attempt:
+            time.sleep(ATLAS_POLL_INTERVAL_SECONDS)
+        poll = guarded_request(
+            requests, "GET", poll_url, headers=headers, stream=True, timeout=60
+        )
+        prediction = _atlas_prediction(poll, "prediction poll")
+        status = prediction.get("status")
+        if not isinstance(status, str):
+            raise AtlasResponseError("Atlas Cloud returned a missing or non-string prediction status")
+        status = status.strip().lower()
+        if status == "completed":
+            outputs = prediction.get("outputs")
+            if not isinstance(outputs, list) or not outputs or not isinstance(outputs[0], str):
+                raise AtlasResponseError("Atlas Cloud completed without an image output URL")
+            return _atlas_download(outputs[0])
+        if status in ATLAS_FAILED_STATUSES:
+            raise AtlasResponseError(f"Atlas Cloud image generation ended with status {status}")
+        if status not in ATLAS_PENDING_STATUSES:
+            raise AtlasResponseError(
+                f"Atlas Cloud returned an unlisted prediction status {status[:40]!r}"
+            )
+    raise TimeoutError("Atlas Cloud image generation did not complete before the polling limit")
+
+
+def _atlas_download(url: str) -> bytes:
+    """Download one Atlas output as a bounded PNG without forwarding credentials."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise AtlasResponseError("Atlas Cloud returned a non-HTTPS output URL")
+    try:
+        import requests
+    except ImportError:
+        print(
+            "Error: requests package required. Install with: "
+            "pip install --require-hashes -r requirements.lock",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    # guarded_request validates SSRF policy, pins the resolved DNS snapshot,
+    # and disables automatic redirects. No headers are sent to the output host.
+    try:
+        resp = guarded_request(requests, "GET", url, stream=True, timeout=120)
+    except ValueError as ve:
+        raise AtlasResponseError("Atlas Cloud output URL failed SSRF validation") from ve
+    return _bounded_png_response(resp, "Atlas Cloud image download")
+
+
 def generate_image(
     prompt: str,
     ratio: str,
@@ -914,6 +1075,13 @@ def generate_image(
                 "choose a verified compatible capability or omit the reference image"
             )
         image_bytes = generate_replicate(prompt, width, height, api_key, model)
+    elif provider == "atlas":
+        if reference_image_path:
+            raise ValueError(
+                "The atlas adapter does not declare reference-image support; "
+                "choose a verified compatible capability or omit the reference image"
+            )
+        image_bytes = generate_atlas(prompt, width, height, api_key, model)
     else:
         print(f"Error: Unknown provider '{provider}'", file=sys.stderr)
         sys.exit(1)
