@@ -43,8 +43,8 @@ def test_inventory_rules_split_positive_and_scoped_negative_criteria(repo_root):
         "negative phrase:",
         "negative broad:",
         "### Plausibility guards",
-        "customer.enablement_setting",
-        "customer.effective_enablement_setting",
+        "customer.conversion_tracking_setting.enablement_setting",
+        "customer.conversion_tracking_setting.effective_enablement_setting",
         "segments.ad_network_type",
         "campaign.ai_max_setting.enable_ai_max",
     ):

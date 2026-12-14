@@ -41,8 +41,8 @@ MCC-aware enablement fields instead (`ON` / `OFF`):
 SELECT customer.id,
        customer.descriptive_name,
        customer.conversion_tracking_setting.conversion_tracking_status,
-       customer.enablement_setting,
-       customer.effective_enablement_setting
+       customer.conversion_tracking_setting.enablement_setting,
+       customer.conversion_tracking_setting.effective_enablement_setting
 FROM customer
 ```
 
