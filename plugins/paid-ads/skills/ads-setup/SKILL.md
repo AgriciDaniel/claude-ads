@@ -1,6 +1,6 @@
 ---
 name: ads-setup
-description: "Onboard a new paid-media client and set up KPI, data-source, privacy, credential-reference, and account guardrails. Handles safe installation and refuses secret storage."
+description: "Onboard a paid-media client with KPI, data-source, privacy, and account guardrails. Use for any Claude Ads install command or one-liner, and for requests to save or commit ad API tokens or credentials."
 ---
 
 # Paid Media Setup

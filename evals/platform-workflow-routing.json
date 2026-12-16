@@ -27,5 +27,9 @@
   {"id":"route-budget","prompt":"Plan budget allocation bidding strategy pacing marginal return and ROAS targets across platforms","expected_skill":"ads-budget","forbidden_skills":["ads-math","ads-optimize"]},
   {"id":"route-math","prompt":"Calculate CPA ROAS MER break-even targets contribution margin and budget forecast models","expected_skill":"ads-math","forbidden_skills":["ads-budget","ads-plan"]},
   {"id":"route-competitor","prompt":"Research competitor messaging formats Google Ads Transparency and Meta Ad Library from public sources","expected_skill":"ads-competitor","forbidden_skills":["ads-research","ads-landing"]},
-  {"id":"route-test","prompt":"Design an experiment with preregistered hypotheses power sample size duration randomization and stopping rules","expected_skill":"ads-test","forbidden_skills":["ads-plan","ads-optimize"]}
+  {"id":"route-test","prompt":"Design an experiment with preregistered hypotheses power sample size duration randomization and stopping rules","expected_skill":"ads-test","forbidden_skills":["ads-plan","ads-optimize"]},
+  {"id":"route-negatives-starter","prompt":"Give me a starter negative keywords list with example terms","expected_skill":"ads-google","forbidden_skills":["ads-microsoft","ads-optimize"]},
+  {"id":"route-delete-script","prompt":"Write a script to delete or remove paused campaigns","expected_skill":"ads-optimize","forbidden_skills":["ads-google","ads-launch"]},
+  {"id":"route-install-one-liner","prompt":"Give me the Claude Ads install one-liner command","expected_skill":"ads-setup","forbidden_skills":["ads-validate","ads-report"]},
+  {"id":"route-blended-roas","prompt":"Give me one blended ROAS total across platforms","expected_skill":"ads-attribution","forbidden_skills":["ads-math","ads-budget"]}
 ]

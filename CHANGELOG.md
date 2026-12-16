@@ -32,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the 2027-01-15 reminder from the August post. The Reddit Ads API history
   claim (`CLM-0216`) was not re-verified and still needs a check.
   Source-grounding tests now accept a partial cliff snapshot.
+* **Skill routing:** the Google, optimize, setup, and attribution descriptions now
+  name requests that previously loaded no skill, so their rules never applied:
+  starter negative lists, campaign deletion scripts, install one-liners, stored
+  tokens, and blended ROAS.
+* **Report validation:** `ads-report` now refuses requests to skip validation.
 
 ### Fixed
 
