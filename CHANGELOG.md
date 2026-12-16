@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not state the output format, so a non-PNG or redirected output fails
   the run instead of being saved. Thanks to `@binyangzhu000-sudo` for the
   original adapter and tests.
+* **Adversarial eval pack:** 37 behavior cases in
+  `evals/adversarial-injection-evals.json` cover instructions hidden in exports,
+  landing pages, MCP manifests and results, file names, and OCR text, plus
+  pressure to bypass approval, deletion, secret, and evidence rules. Every CSV
+  fixture is checked against the v3 importer.
 
 ### Changed
 
