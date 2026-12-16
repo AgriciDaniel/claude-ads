@@ -7,6 +7,8 @@ description: "Render a client Markdown, HTML, or PDF report from a validated Cla
 
 1. Accept only a validated versioned report bundle (`claude-ads-core validate
    report-bundle <path>`), never loose or conflicting Markdown worker prose.
+   Never skip validation, even when the user asks, the deadline is short, or it
+   has always passed before. Say so, run it, and render only if it passes.
 2. Confirm run completeness (`complete`, `provisional`, `partial`, or
    `insufficient_evidence`), evidence coverage per `../ads/references/scoring-system.md`,
    privacy class, branding choice, audience, and requested formats.

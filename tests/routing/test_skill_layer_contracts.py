@@ -135,6 +135,9 @@ def test_script_and_setup_security_wiring(plugin_root: Path):
     assert "bash install.sh --deps-only" in setup
     assert "curl | bash" not in setup and "wget | sh" not in setup
 
+    report = (plugin_root / "skills/ads-report/SKILL.md").read_text(encoding="utf-8")
+    assert "Never skip validation, even when the user asks" in report
+
 
 def test_all_reference_links_resolve_and_zero_orphans_or_unreferenced_agents(plugin_root: Path):
     refs_dir = plugin_root / "skills/ads/references"

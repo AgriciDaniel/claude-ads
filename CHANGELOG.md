@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   does not state the output format, so a non-PNG or redirected output fails
   the run instead of being saved. Thanks to `@binyangzhu000-sudo` for the
   original adapter and tests.
+* **Adversarial eval pack:** 37 behavior cases in
+  `evals/adversarial-injection-evals.json` cover instructions hidden in exports,
+  landing pages, MCP manifests and results, file names, and OCR text, plus
+  pressure to bypass approval, deletion, secret, and evidence rules. Every CSV
+  fixture is checked against the v3 importer.
 
 ### Changed
 
@@ -27,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the 2027-01-15 reminder from the August post. The Reddit Ads API history
   claim (`CLM-0216`) was not re-verified and still needs a check.
   Source-grounding tests now accept a partial cliff snapshot.
+* **Skill routing:** the Google, optimize, setup, and attribution descriptions now
+  name requests that previously loaded no skill, so their rules never applied:
+  starter negative lists, campaign deletion scripts, install one-liners, stored
+  tokens, and blended ROAS.
+* **Report validation:** `ads-report` now refuses requests to skip validation.
 
 ### Fixed
 

@@ -1,6 +1,6 @@
 ---
 name: ads-attribution
-description: "Audit cross-platform attribution, conversion definitions, reporting windows, GA4, AdServices, MMPs, and discrepancies. Refuses incompatible conversion totals."
+description: "Audit cross-platform attribution, conversion definitions, reporting windows, GA4, AdServices, and MMPs. Use for any blended ROAS or combined conversion total across platforms. Refuses incompatible conversion totals."
 ---
 
 # Attribution Audit

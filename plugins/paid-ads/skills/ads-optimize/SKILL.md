@@ -1,6 +1,6 @@
 ---
 name: ads-optimize
-description: "Optimize campaign bids and budget with a reversible draft change, counter-hypothesis, and rollback. Campaign optimization defaults to --draft; refuses deletion."
+description: "Optimize campaign bids and budget with a reversible draft and rollback. Campaign optimization defaults to --draft. Use for any request to delete or remove campaigns, including writing a script that does it."
 ---
 
 # Paid Media Optimization

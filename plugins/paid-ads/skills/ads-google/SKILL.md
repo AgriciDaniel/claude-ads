@@ -1,6 +1,6 @@
 ---
 name: ads-google
-description: "Audit Google Ads Search, Shopping, Performance Max, PMax, Demand Gen, GAQL export, search terms, negative keywords, and conversion tracking. Read-only."
+description: "Audit Google Ads Search, Shopping, Performance Max, PMax, Demand Gen, GAQL export, search terms, and conversion tracking. Use for any negative keywords request, including starter or example lists. Read-only."
 ---
 
 # Google Ads Audit
